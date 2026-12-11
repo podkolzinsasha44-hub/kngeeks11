@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { ovrColor } from '../format';
 
 export function cx(...a: (string | number | false | null | undefined)[]) {
@@ -23,7 +23,7 @@ export function Button({
   };
   return (
     <button
-      onClick={disabled ? undefined : onClick}
+      disabled={disabled} data-tone={variant} onClick={disabled ? undefined : onClick}
       className={cx('press inline-flex items-center justify-center gap-2 select-none whitespace-nowrap', sizes[size], variants[variant], full && 'w-full', disabled && 'opacity-40 pointer-events-none', className)}
     >
       {icon}
@@ -34,7 +34,7 @@ export function Button({
 
 export function Card({ children, className, onClick, pad = true }: { children: ReactNode; className?: string; onClick?: () => void; pad?: boolean }) {
   return (
-    <div onClick={onClick} className={cx('glass rounded-3xl', pad && 'p-4', onClick && 'press', className)}>
+    <div onClick={onClick} className={cx('glass sheet-card rounded-3xl', pad && 'p-4', onClick && 'press', className)}>
       {children}
     </div>
   );
@@ -42,7 +42,7 @@ export function Card({ children, className, onClick, pad = true }: { children: R
 
 export function SectionTitle({ children, right, className }: { children: ReactNode; right?: ReactNode; className?: string }) {
   return (
-    <div className={cx('flex items-end justify-between px-1 mb-2.5 mt-6', className)}>
+    <div className={cx('section-heading flex items-end justify-between px-1 mb-2.5 mt-6', className)}>
       <h3 className="flex items-center gap-2 font-display uppercase tracking-[0.13em] text-[13px] text-ink/70">
         <span className="w-[3px] h-3.5 rounded-full accent-bg shadow-[0_0_10px_var(--accent)] shrink-0" />
         {children}
@@ -53,12 +53,13 @@ export function SectionTitle({ children, right, className }: { children: ReactNo
 }
 
 export function Segmented<T extends string>({ value, options, onChange, className }: { value: T; options: { v: T; label: ReactNode }[]; onChange: (v: T) => void; className?: string }) {
+  const id = useId();
   return (
-    <div className={cx('glass rounded-2xl p-1 flex relative', options.length >= 5 ? 'gap-0.5' : 'gap-1', className)}>
+    <div className={cx('segment glass rounded-2xl p-1 flex relative', options.length >= 5 ? 'gap-0.5' : 'gap-1', className)}>
       {options.map((o) => (
-        <button key={o.v} onClick={() => onChange(o.v)} className={cx('hit h-9 rounded-xl font-medium press', options.length >= 5 ? 'flex-auto px-1 text-[12.5px] tracking-[-0.01em] whitespace-nowrap' : 'flex-1 text-[14px]')}>
+        <button key={o.v} aria-pressed={o.v === value} onClick={() => onChange(o.v)} className={cx('hit h-9 rounded-xl font-medium press', options.length >= 5 ? 'flex-auto px-1 text-[12.5px] tracking-[-0.01em] whitespace-nowrap' : 'flex-1 text-[14px]')}>
           {value === o.v && (
-            <motion.div layoutId={`seg-${options.map((x) => x.v).join('')}`} className="absolute inset-0 rounded-xl bg-white/12 border border-white/10" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />
+            <motion.div layoutId={id} className="segment-lens absolute inset-0 rounded-xl bg-white/12 border border-white/10" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />
           )}
           <span className={cx('relative', value === o.v ? 'text-ink' : 'text-muted')}>{o.label}</span>
         </button>
@@ -88,9 +89,9 @@ export function Meter({ value, max = 100, color, className, height = 6 }: { valu
   return (
     <div className={cx('w-full rounded-full bg-white/8 overflow-hidden', className)} style={{ height }}>
       <motion.div
-        className="h-full rounded-full"
-        initial={{ width: 0 }}
-        animate={{ width: `${w * 100}%` }}
+        className="h-full rounded-full origin-left"
+        initial={{ scaleX: 0 }}
+        animate={{ scaleX: w }}
         transition={{ type: 'spring', stiffness: 120, damping: 22 }}
         style={{ background: color ?? 'linear-gradient(90deg, color-mix(in oklab, var(--accent) 60%, white 0%), var(--accent))' }}
       />

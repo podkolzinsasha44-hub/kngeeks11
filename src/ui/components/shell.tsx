@@ -40,6 +40,13 @@ export function Icon({ name, size = 24, className }: { name: string; size?: numb
     case 'eye': return <svg {...p}><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>;
     case 'cup': return <svg {...p}><path d="M8 3h8v5a4 4 0 01-8 0V3zM12 12v4M9 16h6l1 5H8z" /></svg>;
     case 'sliders': return <svg {...p}><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>;
+    case 'news': return <svg {...p}><path d="M4 20h15a2 2 0 0 0 2-2V7h-4M2 18V4h15v14a2 2 0 0 0 2 2M2 18q0 2 2 2M6 8h7M6 12h7M6 16h3"/></svg>;
+    case 'finance': return <svg {...p}><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9h18M7 15h4"/></svg>;
+    case 'intl': return <svg {...p}><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>;
+    case 'history': return <svg {...p}><path d="M3 5v5h5m-5 0a9 9 0 1 1 2 8M12 7v5l3 2"/></svg>;
+    case 'club': return <svg {...p}><path d="M12 2 3 6v5q1 7 9 11 8-4 9-11V6Z"/><path d="m8 12 3 3 5-6"/></svg>;
+    case 'save': return <svg {...p}><path d="M3 7V5q0-2 2-2h6l3 3h5q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V7h18"/></svg>;
+    case 'upload': return <svg {...p}><path d="M12 15V3m-5 5 5-5 5 5M3 14v4q0 2 2 2h14q2 0 2-2v-4"/></svg>;
     default: return <svg {...p}><circle cx="12" cy="12" r="9" /></svg>;
   }
 }
@@ -84,7 +91,7 @@ export function Screen({
         if (t.clientX - s.x > 70 && Math.abs(t.clientY - s.y) < 60) (onBack ?? pop)();
       }}
     >
-      <header className={cx('pt-safe z-20 shrink-0 transition-colors duration-300', scrolled ? 'glass-strong border-x-0 border-t-0' : 'border-b border-transparent')}>
+      <header className={cx('glass-head pt-safe z-20 shrink-0', scrolled ? 'head-scrolled' : 'border-b border-transparent')}>
         <div className="flex items-center gap-2 h-12 px-2 lg:h-16 lg:px-6 w-full md:max-w-[736px] md:mx-auto lg:max-w-[1240px]">
           {showBack ? (
             <button onClick={onBack ?? pop} className="press w-11 h-11 -ml-0.5 flex items-center justify-center rounded-full text-ink" aria-label="Назад">
@@ -130,18 +137,14 @@ export function TabBar({ badges }: { badges: Partial<Record<Tab, number>> }) {
   const tab = useNav((s) => s.tab);
   const setTab = useNav((s) => s.setTab);
   return (
-    <nav className="fixed bottom-0 bottom-edge inset-x-0 z-40 glass-strong border-x-0 border-b-0 pb-safe lg:hidden">
+    <nav className="glass-dock fixed z-40 glass-strong lg:hidden">
       <div className="flex h-[56px] max-w-[560px] mx-auto">
         {TABS.map((t) => {
           const active = t.id === tab;
           return (
-            <button key={t.id} onClick={() => setTab(t.id)} className="press relative flex-1 flex flex-col items-center justify-center gap-0.5" aria-label={t.label}>
-              {active && (
-                <motion.div layoutId="tab-glow" className="absolute inset-x-1.5 top-1 bottom-1 rounded-2xl" style={{ background: 'radial-gradient(70% 60% at 50% 30%, color-mix(in oklab, var(--accent) 24%, transparent), transparent 75%)' }} transition={{ type: 'spring', stiffness: 500, damping: 40 }}>
-                  <div className="absolute left-1/2 -translate-x-1/2 -top-1 w-9 h-[3px] rounded-b-full accent-bg shadow-[0_0_12px_var(--accent)]" />
-                </motion.div>
-              )}
-              <Icon name={t.icon} size={24} className={cx('relative transition-transform duration-300', active ? 'accent-text -translate-y-px drop-shadow-[0_0_8px_var(--accent)]' : 'text-muted')} />
+            <button key={t.id} aria-current={active ? "page" : undefined} onClick={() => setTab(t.id)} className="press relative flex-1 flex flex-col items-center justify-center gap-0.5" aria-label={t.label}>
+              {active && <motion.span layoutId="glass-lens" className="nav-lens" transition={{ type: 'spring', stiffness: 515, damping: 30, mass: 0.75 }} />}
+              <Icon name={t.icon} size={24} className={cx('relative transition-transform duration-300', active ? 'nav-picked' : 'text-muted')} />
               <span className={cx('relative text-[10.5px] font-medium', active ? 'text-ink' : 'text-muted')}>{t.label}</span>
               {!!badges[t.id] && (
                 <span className="absolute top-1.5 left-1/2 ml-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-bad text-white text-[10.5px] font-semibold flex items-center justify-center">{badges[t.id]}</span>

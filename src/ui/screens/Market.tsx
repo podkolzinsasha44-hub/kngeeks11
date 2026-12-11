@@ -110,8 +110,8 @@ function Search({ L, free }: { L: League; free: boolean }) {
   );
   return (
     <>
-      <div className="flex gap-2 mt-1 mb-2.5">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Имя игрока" enterKeyHint="search" className="flex-1 min-w-0 h-11 rounded-2xl glass px-4 text-[16px] outline-none placeholder:text-faint" />
+      <div className="market-search flex gap-2 mt-1 mb-2.5">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Найти игрока" enterKeyHint="search" className="flex-1 min-w-0 h-11 rounded-2xl glass px-4 text-[16px] outline-none placeholder:text-faint" />
         <button onClick={() => setSheet(true)} aria-label="Фильтры" className={cx('press relative h-11 px-3.5 rounded-2xl flex items-center gap-1.5 text-[14.5px] font-medium', active.length ? 'bg-white text-[#05070d]' : 'glass')}>
           <Icon name="sliders" size={18} />Фильтры{active.length > 0 && <span className="num">· {active.length}</span>}
         </button>

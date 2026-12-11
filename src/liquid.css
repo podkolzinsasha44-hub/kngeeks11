@@ -1,0 +1,195 @@
+/* Translucent surfaces share a static light source. Only small floating controls
+   sample what's moving behind them. No filters on scrollable rows. */
+:root {
+  --signal:color-mix(in srgb,var(--accent) 32%,#c9eeff);
+  --edge:inset 0 1px 0 #ffffff35,inset 0 -1px 0 #98cfff14,inset 1px 0 0 #fff1;
+  --depth:0 12px 30px -14px #010619ba;
+  --film:linear-gradient(148deg,#e1f3ff18,transparent 58%,#978fff09),#19294896;
+  --lens:radial-gradient(125% 90% at 45% -15%,#d1f6ff40,transparent 74%),linear-gradient(150deg,#8edefb36,#808aff22);
+  --aqua:linear-gradient(118deg,#c1faff,#87deff 44%,#94b6ff);
+  --deep:#071025;
+}
+.arena {
+  pointer-events:none;position:fixed;inset:0;
+  background:
+    radial-gradient(92% 38% at 0% 1%,color-mix(in srgb,var(--accent) 36%,transparent),transparent),
+    radial-gradient(72% 45% at 105% 26%,#4944ba66,transparent),
+    radial-gradient(106% 46% at 0% 92%,#10477577,transparent),
+    linear-gradient(165deg,#102149,#080f22 53%,#090f23);
+}
+.arena[data-mood=winter] {background-color:#3067bf;background-blend-mode:screen,normal,normal,multiply}
+.beams {position:absolute;inset:0;background:linear-gradient(125deg,transparent 20%,#b4e1ff0b 30%,transparent 30.15%,transparent 55%,#7baeff06 55.2%,transparent 67%)}
+.glass,.glass-strong,.legacy-note,.choice-trigger,.choice-list button,.director,.club-cover,.match-rim,.segment {
+  box-shadow:var(--edge);background:var(--film);border:1px solid #d5e6ff20;
+}
+.sheet-card,.glass-tile,.director,.match-rim {box-shadow:var(--edge),var(--depth)}
+.glass-strong {background:linear-gradient(150deg,#233957fa,#0c1830fd 74%);box-shadow:var(--edge),0 12px 40px #0107186b}
+.glass-dock,.sim-actions .glass-strong,.fixed.glass-strong:not(aside) {
+  -webkit-backdrop-filter:blur(16px) saturate(155%);backdrop-filter:blur(16px) saturate(155%);
+  background:linear-gradient(135deg,#40568488,#111d3bdd 56%,#354771b8),#0b1936aa;
+}
+.glass-dock {
+  bottom:calc(env(safe-area-inset-bottom) + 8px);left:12px;right:12px;
+  max-width:552px;margin:auto;padding:3px;border-radius:36px;border-color:#dbfaff40;
+  box-shadow:var(--edge),inset 0 -3px 8px #bedbff12,0 6px 25px #0008;
+}
+.glass-dock::before {content:"";position:absolute;inset:-74px -16px -60px;z-index:-1;background:linear-gradient(transparent,#05091c8a);pointer-events:none;border-radius:inherit}
+.nav-lens,.segment-lens,.tile-symbol,.crest-case {
+  background:var(--lens);box-shadow:inset 0 1px 0 #fff6,inset 0 -2px 6px #7bb7f436,0 3px 7px #040d2338;
+  border:1px solid #cfe6ff38
+}
+.nav-lens {position:absolute;inset:0 1px;border-radius:30px}
+.nav-picked {color:var(--signal);animation:pop-icon .45s var(--ease-spring)}
+@keyframes pop-icon {0%{transform:translateY(3px) scale(.8)}45%{transform:translateY(-3px) scale(1.13)}}
+.glass-dock button>span.text-muted,.glass-dock svg.text-muted {color:#ced9f3}
+.glass-head {margin-bottom:8px;transition:background-color .2s}
+.glass-head>div:first-child {height:58px}
+.glass-head .title-grad {font:720 21px/1.26 var(--font-sans);text-transform:none;letter-spacing:-.04em}
+.head-scrolled {background:#0b1630ed;border-bottom:1px solid #ffffff18;box-shadow:0 10px 24px -14px #010513bb}
+.section-heading h3 {font:660 16px/1.2 var(--font-sans);color:#eaf3ff;text-transform:none;letter-spacing:-.025em}
+.section-heading h3>span:first-child {border-radius:8px;background:var(--signal);box-shadow:none}
+.accent-text {color:var(--signal)}
+button[data-tone] {border-radius:22px;letter-spacing:-.02em;min-width:0}
+button[data-tone=primary],.sim-actions button:first-child,aside button.accent-bg {
+  color:var(--deep);background:var(--aqua);border:1px solid #dcf4ff99;
+  box-shadow:inset 0 2px 1px #fffa,inset 0 -3px 6px #406ddd36,0 6px 23px -8px #549cff9e;
+}
+button[data-tone=primary],.sim-actions button:first-child {position:relative;overflow:hidden}
+button[data-tone=primary]::before,.sim-actions button:first-child::before {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(110deg,transparent 36%,#ffffff57 47%,transparent 58%);
+  animation:glint 1.15s ease-out both;
+}
+@keyframes glint {from{transform:translateX(-85%)}to{transform:translateX(88%)}}
+.sim-actions button {border-radius:32px;min-width:0}
+.sim-actions button:first-child>svg {flex:none}
+.sim-actions button:first-child div div:last-child:not(:first-child) {color:#102856}
+.sim-actions button:last-child {flex:none}
+.press,.director button {transition:transform .28s var(--ease-spring),opacity .16s}
+.press:active,.director button:active {transform:scale(.955);transition-duration:.08s;opacity:.94}
+button:focus-visible,input:focus-visible {outline:2px solid #b8eeff;outline-offset:1px}
+.segment {background:#070f246e;border-radius:21px;overflow-x:auto;scrollbar-width:none;box-shadow:inset 0 1px 4px #04112855}
+.segment::-webkit-scrollbar {display:none}
+.segment-lens {border-radius:18px}
+.segment button {border-radius:18px;white-space:nowrap;min-width:max-content;min-height:37px}
+.segment button[aria-pressed=true] span {color:white}
+.hscroll button.bg-white {background:var(--aqua);border-color:#ffffff69;color:var(--deep)}
+[data-sheet]>.glass-strong {border-radius:32px 32px 0 0;background:radial-gradient(90% 270px at 5% 0%,#29476b,#101f39 80%,#0c182f);border-color:#cfe9ff42}
+[data-sheet]>.glass-strong>.font-display {text-transform:none;font:680 20px var(--font-sans);letter-spacing:-.03em}
+[data-sheet]>.glass-strong>.scroll {overscroll-behavior:contain}
+[data-sheet] .scroll {min-height:0}
+[data-sheet] .scroll button.glass {min-height:44px}
+@media(min-width:1024px) {
+  [data-sheet]>.glass-strong {border-radius:30px}
+  aside.glass-strong {background:linear-gradient(175deg,#accaff18,#080f26b8 72%);box-shadow:inset -1px 0 #fff1}
+  aside nav button {border-radius:24px}
+  .glass-head>div:first-child {height:70px}
+}
+.choice-trigger,.choice-list button,.director article .choice-trigger {font-size:15px;display:flex;align-items:center;text-align:left;gap:11px;width:100%;padding:11px 13px;border-radius:19px;color:#eff8ff;line-height:1.35}
+.choice-trigger>svg,.choice-list button>svg {color:#ade4ff;flex:none}
+.choice-trigger .text-muted,.choice-list .text-muted {font-weight:450}
+.choice-list {display:grid;gap:7px;padding-top:5px}
+.choice-check {display:grid;place-items:center;width:22px;height:22px;flex:none;border:1px solid #c1e3ff55;border-radius:50%}
+.choice-list button[aria-pressed=true] {background:var(--lens);border-color:#a6e2ff9c}
+.choice-list button[aria-pressed=true] .choice-check {color:#081834;background:#a5eaff}
+.choice-search {display:flex;align-items:center;gap:10px;padding:0 13px;position:sticky;top:0;z-index:5;height:46px;border-radius:18px;background:#0a1730;box-shadow:0 3px 12px #02061752;margin-bottom:8px}
+.choice-search input {min-width:0;flex:1;font-size:16px}
+.choice-search button {padding:12px}
+.glass-tile {overflow:hidden;min-width:0}
+.glass-tile .truncate {max-width:100%}
+.tile-symbol {display:grid;place-items:center;border-radius:16px;width:44px;height:44px;color:#9be7ff}
+.glass-tile:nth-child(3n) .tile-symbol {color:#cdbbff;background-color:#7956eb37}
+.glass-tile:nth-child(3n+1) .tile-symbol {color:#a7ffe3;background-color:#22e1ab13}
+.glass-tile .font-display {font:650 16px/1.5 var(--font-sans);letter-spacing:-.025em;text-transform:none}
+
+/* Opening sequence */
+.legacy-launch {
+  background:radial-gradient(ellipse at 50% 24%,#406bee77,transparent 48%),linear-gradient(#050f2b 0%,#1529665e 34%,#060f29ed 61%,#030919 88%),url('/stadium.svg') center 26% / auto 60% no-repeat,#081437;
+  overflow-x:hidden;
+}
+.launch-stage {display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;padding:20px 0 25px}
+.season-tag {display:flex;align-items:center;gap:8px;font-size:11px;font-weight:650;letter-spacing:.16em;text-transform:uppercase;padding:7px 14px;border:1px solid #fff3;border-radius:20px;background:#a2cfff12}
+.season-tag i {width:6px;height:6px;border-radius:50%;background:#83fff0;box-shadow:0 0 10px #63fff0}
+.orb-zone {position:relative;width:min(53vw,26dvh,310px);aspect-ratio:1;margin:4dvh auto 2dvh;isolation:isolate}
+.orb {animation:kick 1s cubic-bezier(.15,.83,.21,1) both}
+.orb img {width:100%;height:auto;animation:float-ball 4s 1s ease-in-out 2}
+.orbit {position:absolute;inset:30% -37%;border-radius:100%;border:1px solid #93dfff70;transform:rotate(-18deg);box-shadow:inset 0 2px 6px #bdefff50,0 -1px 5px #c5f8ff70;z-index:-1;animation:orbit-in 1.4s var(--ease-spring)}
+.orbit-cross {transform:rotate(21deg);opacity:.48;inset:22% -25%}
+@keyframes kick {from{opacity:0;transform:translateY(60px) scale(.5) rotate(-95deg)}62%{transform:translateY(-8px) scale(1.03) rotate(4deg)}}
+@keyframes orbit-in {from{opacity:0;scale:.35;rotate:-45deg}}
+@keyframes float-ball {50%{transform:translateY(-9px) rotate(4deg)}}
+.launch-title {font:720 clamp(42px,13.7vw,86px)/1.16 var(--font-display);letter-spacing:-.045em;text-transform:uppercase;transform:skew(-8deg);color:white;text-shadow:0 4px 20px #0006}
+.launch-title em {color:#96ebff;font-style:normal}
+.launch-stage p {font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#c5d5f3;margin-top:8px}
+.launch-controls {width:100%;max-width:430px;margin:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:14px}
+.launch-controls button {font-size:15px;padding-inline:12px}
+.launch-controls>button:first-of-type {height:55px;font-size:17px;border-radius:28px}
+.launch-title,.launch-controls,.club-picker,.expand-panel,.stagger>.sheet-card:nth-child(-n+4) {animation:lift .4s var(--ease-spring) backwards}
+.launch-controls {animation-delay:.14s}
+@keyframes lift {from{opacity:0;translate:0 12px}}
+.club-picker .press.glass {border-radius:22px}
+.club-picker [class*="border-white/40"] {border-color:var(--signal)}
+.club-config {border-radius:30px 30px 0 0}
+@media(min-width:1024px) {
+  .legacy-launch {flex-direction:row;align-items:center;padding:6vw;gap:4vw;background-size:auto,auto,cover}
+  .launch-controls {background:#0d1832da;padding:28px;border-radius:36px;border:1px solid #ffffff30;box-shadow:var(--edge),var(--depth)}
+  .launch-title {font-size:6.4vw}
+  .orb-zone {width:min(28vw,40vh)}
+}
+@media(max-height:730px) and (max-width:1023px) {
+  .orb-zone {width:18dvh;margin:16px auto 10px}
+  .launch-title {font-size:41px}
+  .launch-stage {padding:8px 0 16px}
+}
+
+/* Club and match day */
+.club-cover,.director {background:linear-gradient(145deg,#e1f4ff11,transparent 60%),#10213b99}
+.club-cover {padding:16px;border-radius:26px 26px 0 0;border-bottom:none;background:linear-gradient(100deg,#142443b8 0%,#101e3bf2 40%,#132451ac),url('/stadium.svg') center 50% / cover}
+.club-phase {font-size:11px;color:var(--signal);font-weight:650;letter-spacing:.11em;text-transform:uppercase}
+.crest-case {padding:6px;border-radius:50%}
+.crest-case>span {animation:crest .64s var(--ease-spring)}
+@keyframes crest {from{transform:scale(.7) rotate(-14deg);opacity:.2}}
+.director {margin-bottom:16px;border-radius:0 0 26px 26px;border-top:0;overflow:hidden}
+.dir-stats,.dir-tabs {display:flex;gap:12px;padding:12px 14px}
+.dir-stats>div {flex:1;font-size:12px;color:#cbd9ef}
+.dir-stats b {float:right;color:white}
+.dir-stats span,.dir-stats i {display:block;clear:both;border-radius:6px;height:4px;background:#ffffff20;margin-top:7px}
+.dir-stats i {background:var(--aqua);transform-origin:left;animation:grow .65s var(--ease-spring)}
+.dir-stats>div:nth-child(2) i {background:#74efd1}
+.dir-stats>div:last-child i {background:#c9aeff}
+@keyframes grow {from{transform:scaleX(0)}}
+.dir-tabs {gap:3px;padding:0 7px 7px}
+.dir-tabs button {border-radius:20px;background:#a1c8ff0e}
+.director button.commit,.director button[aria-expanded=true],.director button[aria-pressed=true] {background:var(--aqua);box-shadow:var(--edge)}
+.director h3 {font:680 18px var(--font-sans);text-transform:none;letter-spacing:-.03em}
+.dir-summary {display:block;width:100%;color:var(--signal)}
+.fixture,.match-room header {background:linear-gradient(180deg,#091832ab,#0b1833b0 38%,#0b1930f0 74%,#0c1932),url('/stadium.svg') center / cover}
+.fixture-club {animation:team-in .55s var(--ease-spring) backwards}
+.fixture-club:last-child {--entry:22px}
+@keyframes team-in {from{opacity:0;translate:var(--entry,-22px) 0}}
+.odds-line {animation:grow .7s var(--ease-spring)}
+.match-rim {background:linear-gradient(115deg,#eefaff9e,#4988ff4a,#ceebff9c)}
+.fixture button[data-tone] {padding-inline:7px;font-size:14px}
+.match-room {background:#091327}
+.match-room header {box-shadow:var(--depth);border-radius:0 0 26px 26px;margin-bottom:8px}
+.score-glass {position:relative;border-radius:22px;padding:7px 16px;background:var(--film);box-shadow:var(--edge);font-variant-numeric:tabular-nums}
+.score-glass::after {content:"";position:absolute;inset:0;border:2px solid #a2edff;border-radius:inherit;pointer-events:none;animation:goal-flare .72s ease-out both}
+@keyframes goal-flare {from{transform:scale(.95);opacity:1}to{transform:scale(1.45);opacity:0}}
+.my-standing {background:linear-gradient(100deg,#74d8ff33,#749cff14);color:var(--signal)}
+.market-search input {border-radius:24px;background:#0511277a}
+.pitch-frame {border-radius:26px;box-shadow:0 0 0 4px #a8daff21,0 0 0 5px #c5f2ff44,var(--depth)}
+@media(max-width:390px) {
+  .standing-row {grid-template-columns:20px minmax(0,1fr) repeat(4,21px) 34px 26px;padding-inline:7px;column-gap:3px}
+  .director .dir-tabs button {font-size:12px}
+  .dir-stats {font-size:11px;gap:8px}
+  .launch-controls button {padding-inline:7px}
+}
+.simulating .glass-dock,.light-fx .glass-strong,.light-fx .backdrop-blur-md {
+  -webkit-backdrop-filter:none;backdrop-filter:none;background:#142440
+}
+.simulating .route-surface *,.simulating .route-surface *::before,.simulating .route-surface *::after {animation-play-state:paused!important}
+.light-fx *,.light-fx *::before,.light-fx *::after {animation:none!important;transition:none!important}
+.light-fx .score-glass::after,.light-fx button[data-tone=primary]::before,.light-fx .sim-actions button::before {display:none}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {animation-iteration-count:1!important;animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}
+}

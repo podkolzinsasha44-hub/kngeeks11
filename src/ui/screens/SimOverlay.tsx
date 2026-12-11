@@ -77,12 +77,12 @@ export function SimDock() {
   return (
     <>
       <div className="fixed inset-x-0 z-30 px-4 pointer-events-none lg:hidden" style={{ bottom: 'calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 10px)' }}>
-        <div className="flex gap-2 max-w-[560px] mx-auto pointer-events-auto">
+        <div className="sim-actions flex gap-2 max-w-[560px] mx-auto pointer-events-auto">
           <button onClick={() => simulate(ng ? 'game' : 'event')} className="press flex-1 h-[56px] rounded-[20px] accent-bg flex items-center justify-center gap-2.5 shadow-[0_14px_40px_-10px_var(--accent)] text-white">
             <Icon name="play" size={20} />
-            <div className="text-left leading-tight">
+            <div className="min-w-0 text-left leading-tight">
               <div className="font-display uppercase tracking-wider text-[17px]">Продолжить</div>
-              {ng && <div className="text-[11.5px] text-white/85 -mt-0.5">матч {dateShort(ng.day)} · {ng.h === L.user ? 'дома' : 'в гостях'} · {club(L, ng.h === L.user ? ng.a : ng.h)?.ru}</div>}
+              {ng && <div className="text-[11.5px] text-white/85 -mt-0.5 truncate">матч {dateShort(ng.day)} · {ng.h === L.user ? 'дома' : 'в гостях'} · {club(L, ng.h === L.user ? ng.a : ng.h)?.ru}</div>}
             </div>
           </button>
           <button onClick={() => setOpen(true)} className="press w-[56px] h-[56px] rounded-[20px] glass-strong flex items-center justify-center" aria-label="Режимы симуляции"><Icon name="ff" size={20} /></button>

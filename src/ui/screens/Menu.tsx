@@ -1,3 +1,4 @@
+import { ScenarioChoice } from '../components/Choice';
 import type { Scenario } from '../../engine/legacy';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
@@ -25,31 +26,28 @@ export function Menu() {
   if (mode === 'new') return <NewCareer onBack={() => setMode('menu')} />;
   return (
     <div className="legacy-launch absolute inset-0 flex flex-col px-5 pt-safe pb-safe z-10 overflow-y-auto">
-      <div className="flex-1 flex flex-col items-center justify-center text-center">
-        <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 18 }} className="launch-mark">
-          <svg width="104" height="84" viewBox="0 0 104 84" fill="none" aria-hidden="true">
-            <path d="M12 5H92L86 52Q80 66 52 79Q24 66 18 52Z" stroke="currentColor" strokeWidth="3"/>
-            <path d="M25 16H56L52 25H36L33 32H48L44 41H30L26 51Z M62 16H82L78 25H64L54 50L65 44L67 39H61L65 31H80L72 51L48 65L40 58L55 22Z" fill="currentColor"/>
-          </svg>
-          <span>СЕЗОН • 26/27</span></motion.div>
-        <motion.h1 initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.1 }} className="launch-title font-display uppercase">Football <em>GM</em></motion.h1>
-        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }} className="text-muted mt-3 max-w-[320px] text-[15px]">
-          От Второй лиги до европейских финалов. Соберите команду, держите слово и войдите в историю клуба.
-        </motion.p>
+      <div className="launch-stage">
+        <div className="season-tag"><i/>Сезон 2026/27</div>
+        <div className="orb-zone" aria-hidden="true">
+          <div className="orbit" /><div className="orbit orbit-cross"/>
+          <div className="orb"><img src="./orb.webp" width="820" height="820" alt="" draggable={false}/></div>
+        </div>
+        <h1 className="launch-title">Football <em>GM</em></h1>
+        <p>Футбольный менеджер</p>
       </div>
-      <div className="flex flex-col gap-2.5 max-w-[460px] w-full mx-auto pb-6">
+      <div className="launch-controls">
         {loading && <div className="flex justify-center py-2"><Spinner /></div>}
         {last && (
           <Button variant="primary" size="lg" full onClick={() => open(last.id)} icon={<Icon name="play" size={18} />}>
             <span className="truncate">Продолжить · {last.name}</span>
           </Button>
         )}
-        <Button variant={last ? 'glass' : 'primary'} size="lg" full onClick={() => setMode('new')}>Новая карьера</Button>
+        <Button variant={last ? 'glass' : 'primary'} size="lg" full icon={<Icon name="plus" size={21}/>} onClick={() => setMode('new')}>Новая карьера</Button>
         <div className="flex gap-2.5">
-          <Button full onClick={() => setShowSaves(true)} disabled={!saves.length}>Сохранения</Button>
-          <Button full onClick={() => file.current?.click()}>Импорт файла</Button>
+          <Button full icon={<Icon name="save" size={18}/>} onClick={() => setShowSaves(true)} disabled={!saves.length}>Сохранения</Button>
+          <Button full icon={<Icon name="upload" size={18}/>} onClick={() => file.current?.click()}>Импорт</Button>
         </div>
-        <Button full onClick={() => setShowJoin(true)}>Играть по коду комнаты</Button>
+        <Button full icon={<Icon name="intl" size={18}/>} onClick={() => setShowJoin(true)}>Играть по коду комнаты</Button>
         <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={async (e) => {
           const f = e.target.files?.[0];
           if (!f) return;
@@ -106,7 +104,7 @@ function NewCareer({ onBack }: { onBack: () => void }) {
   const teams = world.teams.filter((t) => t.lg === lg).sort((a, b) => (info.get(b.id)?.power ?? 0) - (info.get(a.id)?.power ?? 0));
   const sel: WorldTeam | undefined = teams.find((t) => t.id === team);
   return (
-    <div className="absolute inset-0 flex flex-col z-10">
+    <div className="club-picker absolute inset-0 flex flex-col z-10">
       <header className="pt-safe px-2 shrink-0 lg:px-8">
         <div className="flex items-center h-12 lg:h-16 lg:max-w-[1180px] lg:mx-auto">
           <button onClick={onBack} className="press w-11 h-11 flex items-center justify-center" aria-label="Назад"><Icon name="back" /></button>
@@ -140,17 +138,12 @@ function NewCareer({ onBack }: { onBack: () => void }) {
         </div>
       </div>
       {sel && (
-        <motion.div initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="absolute inset-x-0 bottom-0 max-h-[90dvh] overflow-y-auto glass-strong rounded-t-[28px] px-4 pt-4 pb-safe border-b-0">
+        <motion.div initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="club-config absolute inset-x-0 bottom-0 max-h-[90dvh] overflow-y-auto glass-strong rounded-t-[28px] px-4 pt-4 pb-safe border-b-0">
           <div className="max-w-[520px] mx-auto pb-4">
             <div className="font-display uppercase text-[20px] tracking-wide">{sel.ru}</div>
             <div className="text-[12.5px] text-muted mb-3">{LEAGUES[lg].name} · тренер {sel.coach.name} · стадион {sel.stadium}</div>
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ваше имя" maxLength={28} className="w-full h-11 rounded-2xl glass px-4 mb-2.5 outline-none placeholder:text-faint" />
-            <select className="legacy-mode" aria-label="Сценарий карьеры" value={mode} onChange={e=>setMode(e.target.value as Scenario)}>
-              <option value="classic">Классическая карьера</option>
-              <option value="crisis">Кризис · бюджет 0, доверие 35</option>
-              <option value="school">Академия 5 · ½ бюджета, цель U22</option>
-              <option value="investor">Инвестор · бюджет ×2, цель 12 голов</option>
-            </select>
+            <ScenarioChoice mode={mode} choose={setMode}/>
             <Segmented value={diff} onChange={setDiff} options={[{ v: 'rookie', label: 'Новичок' }, { v: 'real', label: 'Реализм' }, { v: 'hard', label: 'Хардкор' }]} />
             <div className="text-[11.5px] text-muted mt-1.5 mb-2.5 px-1">Сложность меняет жадность клубов и агентов и терпение руководства. На шансы в матчах она не влияет никогда.</div>
             <div className="flex gap-2 mb-3">

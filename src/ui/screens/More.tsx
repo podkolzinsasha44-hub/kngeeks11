@@ -18,7 +18,8 @@ import { restoreRealPlayers } from '../../engine/world';
 import { ownerGoalFor } from '../../engine/owner';
 import type { IntlGame, League, Message, Tournament } from '../../engine/types';
 import { Button, Card, cx, Divider, Empty, Meter, Pill, Row, SectionTitle, Segmented } from '../components/kit';
-import { Screen, Sheet } from '../components/shell';
+import { useEffects } from '../effects';
+import { Screen, Sheet, Icon } from '../components/shell';
 import { RoomSettings } from '../components/Rooms';
 import { Flag, PlayerRow, TeamBadge } from '../components/media';
 import { dateLong, dateShort, dispName, money, nationName, seasonLabel } from '../format';
@@ -26,14 +27,14 @@ import { roundMoney } from '../../engine/util';
 import { useKeep } from '../keep';
 
 const TILES: { route: string; icon: string; title: string; sub: (L: League) => string; badge?: (L: League) => number }[] = [
-  { route: 'news', icon: '📰', title: 'Новости', sub: (L) => `${L.news.length} материалов` },
-  { route: 'inbox', icon: '✉️', title: 'Входящие', sub: (L) => { const n = L.inbox.filter((m) => !m.read).length; return n ? `${n} непрочитанных` : 'Всё прочитано'; }, badge: (L) => L.inbox.filter((m) => !m.read).length },
-  { route: 'club', icon: '🏟️', title: 'Клуб', sub: (L) => { const t = L.teams[L.user]; return t.build ? `Стройка до ${t.build.done.slice(8, 10)}.${t.build.done.slice(5, 7)}` : `Тренировки: ${INTENSITY[trainingOf(t).int].label.toLowerCase()}`; } },
-  { route: 'finance', icon: '💰', title: 'Финансы', sub: (L) => `Бюджет ${money(L.teams[L.user].budget)}` },
-  { route: 'intl', icon: '🌍', title: 'Сборные', sub: (L) => L.intl.current?.name ?? 'ЧМ и Евро' },
-  { route: 'career', icon: '👔', title: 'Карьера', sub: (L) => `Доверие ${L.owner.trust}/100` },
-  { route: 'history', icon: '📜', title: 'История', sub: (L) => `${L.history.length} сез.` },
-  { route: 'settings', icon: '⚙️', title: 'Настройки', sub: () => 'Код комнаты для игры на ПК и планшете, сохранения, режимы' },
+  { route: 'news', icon: 'news', title: 'Новости', sub: (L) => `${L.news.length} материалов` },
+  { route: 'inbox', icon: 'mail', title: 'Входящие', sub: (L) => { const n = L.inbox.filter((m) => !m.read).length; return n ? `${n} непрочитанных` : 'Всё прочитано'; }, badge: (L) => L.inbox.filter((m) => !m.read).length },
+  { route: 'club', icon: 'club', title: 'Клуб', sub: (L) => { const t = L.teams[L.user]; return t.build ? `Стройка до ${t.build.done.slice(8, 10)}.${t.build.done.slice(5, 7)}` : `Тренировки: ${INTENSITY[trainingOf(t).int].label.toLowerCase()}`; } },
+  { route: 'finance', icon: 'finance', title: 'Финансы', sub: (L) => `Бюджет ${money(L.teams[L.user].budget)}` },
+  { route: 'intl', icon: 'intl', title: 'Сборные', sub: (L) => L.intl.current?.name ?? 'ЧМ и Евро' },
+  { route: 'career', icon: 'office', title: 'Карьера', sub: (L) => `Доверие ${L.owner.trust}/100` },
+  { route: 'history', icon: 'history', title: 'История', sub: (L) => `${L.history.length} сез.` },
+  { route: 'settings', icon: 'sliders', title: 'Настройки', sub: () => 'Код комнаты для игры на ПК и планшете, сохранения, режимы' },
 ];
 
 export function MoreScreen() {
@@ -52,9 +53,9 @@ export function MoreScreen() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.025 }}
               onClick={() => push(t.route)}
-              className="press glass relative rounded-3xl p-4 text-left min-h-[104px] flex flex-col"
+              className="glass-tile press glass relative rounded-3xl p-4 text-left min-h-[104px] flex flex-col"
             >
-              <div className="text-[28px] leading-none">{t.icon}</div>
+              <div className="tile-symbol"><Icon name={t.icon} size={23} /></div>
               {badge > 0 && <span className="absolute right-3 top-3 min-w-[20px] h-5 px-1.5 rounded-full bg-bad text-white text-[11px] font-semibold flex items-center justify-center">{badge}</span>}
               <div className="font-display uppercase tracking-wide text-[16px] mt-auto pt-3">{t.title}</div>
               <div className="text-[12px] text-muted truncate">{t.sub(L)}</div>
@@ -297,6 +298,7 @@ export function CareerScreen() {
 }
 
 export function SettingsScreen() {
+  const { lite, toggle } = useEffects();
   const L = useL();
   const act = useGame((s) => s.act);
   const save = useGame((s) => s.save);
@@ -310,6 +312,13 @@ export function SettingsScreen() {
   );
   return (
     <Screen title="Настройки">
+      <SectionTitle>Оформление</SectionTitle>
+      <Card pad={false}>
+        <button role="switch" aria-checked={lite} className="press flex items-center gap-3 p-4 text-left w-full" onClick={toggle}>
+          <div className="flex-1">Лёгкий режим<div className="text-[13px] text-muted mt-1">Меньше движения и размытия. Действует на этом устройстве во всех карьерах.</div></div>
+          <Switch on={lite} />
+        </button>
+      </Card>
       <RoomSettings />
       <SectionTitle>Игра</SectionTitle>
       <Card pad={false} className="overflow-hidden">

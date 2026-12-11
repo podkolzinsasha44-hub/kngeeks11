@@ -65,7 +65,7 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
   const setTactic = (t: Tactic) => { live.setTactic(home, t); setV((v) => v + 1); };
   const events = [...live.events].reverse();
   return (
-    <div className="absolute inset-0 flex flex-col" style={{ background: '#05070d' }}>
+    <div className="match-room absolute inset-0 flex flex-col">
       <div className="absolute inset-0 opacity-70 pointer-events-none" style={{ background: `linear-gradient(100deg, color-mix(in oklab, ${H.primary} 45%, transparent), transparent 45%, transparent 55%, color-mix(in oklab, ${A.primary} 45%, transparent))` }} />
       <header className="relative pt-safe px-2 shrink-0">
         <div className="flex items-center h-12">
@@ -73,10 +73,10 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
           <div className="flex-1 text-center text-[12.5px] text-muted truncate">{gameLabel(g)} · {dateLong(g.day)}</div>
           <div className="w-[72px]" />
         </div>
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-2">
+        <div className="scoreboard grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-2">
           <div className="flex flex-col items-center gap-1 min-w-0"><TeamBadge team={H} size={48} /><div className="font-display uppercase text-[14px] truncate max-w-full">{H.ru}</div></div>
           <div className="text-center">
-            <motion.div key={score.join('-')} initial={{ scale: 1.25 }} animate={{ scale: 1 }} className="num text-[46px] leading-none">{score[0]}:{score[1]}</motion.div>
+            <motion.div key={score.join('-')} initial={{ scale: 0.79, opacity: 0.6 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 465, damping: 17 }} className="score-glass num text-[46px] leading-none">{score[0]}:{score[1]}</motion.div>
             <div className="text-[12px] mt-1">{paused && live.minute === 45 ? <span className="text-warn">перерыв</span> : <span className="text-good pulse-soft">{Math.max(1, live.minute)}'</span>}</div>
           </div>
           <div className="flex flex-col items-center gap-1 min-w-0"><TeamBadge team={A} size={48} /><div className="font-display uppercase text-[14px] truncate max-w-full">{A.ru}</div></div>

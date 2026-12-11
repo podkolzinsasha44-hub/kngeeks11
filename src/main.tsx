@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/oswald';
 import './index.css';
+import './liquid.css';
+import { Effects } from './ui/effects';
 import App from './App';
 import { registerSW } from 'virtual:pwa-register';
 import { installCloudSync } from './store/cloud';
@@ -29,6 +31,6 @@ import { useNav } from './store/nav';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <Effects><App /></Effects>
   </StrictMode>,
 );

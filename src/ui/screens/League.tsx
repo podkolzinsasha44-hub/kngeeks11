@@ -58,11 +58,11 @@ function Table({ L, lg }: { L: League; lg: LeagueId }) {
   return (
     <>
       <Card pad={false} className="mt-1 overflow-hidden">
-        <div className="grid grid-cols-[26px_1fr_26px_26px_26px_26px_38px_34px] gap-x-1 items-center px-3 py-2 text-[10.5px] uppercase tracking-wider text-muted border-b border-white/5">
+        <div className="standing-row grid grid-cols-[26px_1fr_26px_26px_26px_26px_38px_34px] gap-x-1 items-center px-3 py-2 text-[10.5px] uppercase tracking-wider text-muted border-b border-white/5">
           <span>#</span><span>Клуб</span><span className="text-center">И</span><span className="text-center">В</span><span className="text-center">Н</span><span className="text-center">П</span><span className="text-center">Мячи</span><span className="text-right">О</span>
         </div>
         {table.map((t, i) => (
-          <div key={t.id} onClick={() => push('team', { id: t.id })} className={cx('press grid grid-cols-[26px_1fr_26px_26px_26px_26px_38px_34px] gap-x-1 items-center px-3 min-h-[46px] border-b border-white/5 last:border-0 tnum text-[14px]', t.id === L.user && 'bg-white/[0.07]')}>
+          <div key={t.id} onClick={() => push('team', { id: t.id })} className={cx('press standing-row grid grid-cols-[26px_1fr_26px_26px_26px_26px_38px_34px] gap-x-1 items-center px-3 min-h-[46px] border-b border-white/5 last:border-0 tnum text-[14px]', t.id === L.user && 'my-standing')}>
             <span className="num text-[14px] pl-1.5 border-l-[3px]" style={{ borderColor: zone(i) }}>{i + 1}</span>
             <span className="flex items-center gap-2 min-w-0"><TeamBadge team={t} size={24} /><span className={cx('truncate', t.id === L.user && 'font-semibold')}>{t.ru}</span></span>
             <span className="text-center text-muted">{t.rec.gp}</span><span className="text-center">{t.rec.w}</span><span className="text-center">{t.rec.d}</span><span className="text-center">{t.rec.l}</span>

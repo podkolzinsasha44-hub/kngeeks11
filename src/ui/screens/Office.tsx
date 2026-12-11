@@ -64,17 +64,17 @@ export function Office() {
       <div className="min-w-0">
       {/* Hero */}
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="club-cover flex items-center gap-3">
-        <div className="relative shrink-0">
+        <div className="crest-case relative shrink-0">
           <div className="absolute inset-0 blur-2xl opacity-70 rounded-full scale-125" style={{ background: t.primary }} />
           <span className="relative block drop-shadow-[0_8px_16px_rgba(0,0,0,.55)]"><TeamBadge team={t} size={76} /></span>
         </div>
         <div className="min-w-0">
-          <div className="text-[12px] uppercase tracking-[0.16em] text-muted truncate">{phaseLabel(L)} · {seasonLabel(L.season)}</div>
+          <div className="club-phase">{cfg.short} · {seasonLabel(L.season)}</div>
           <div className="title-grad font-display uppercase text-[30px] leading-none mt-1 truncate">{t.ru}</div>
           <div className="text-[14px] text-muted mt-1.5">
-            {t.rec.gp ? <><span className="num text-ink text-[16px]">{recordStr(t)}</span> · {t.rec.pts} оч. · {place}-е место, {cfg.short}</> : <>Сезон ещё не начался · {cfg.short}</>}
+            {t.rec.gp ? <><span className="num text-ink text-[16px]">{recordStr(t)}</span> · {t.rec.pts} оч. · {place}-е место</> : <>{phaseLabel(L)}</>}
           </div>
-          <div className="text-[12.5px] text-faint mt-0.5">{dowRu(L.date)}, {dateLong(L.date)} · сила старта <span className="num text-ink/80">{teamPower(L, t).toFixed(0)}</span></div>
+          <div className="text-[12.5px] text-faint mt-0.5">Сила старта <span className="num text-ink/80">{teamPower(L, t).toFixed(0)}</span></div>
         </div>
       </motion.div>
       <Director />
@@ -91,17 +91,7 @@ export function Office() {
 
       {ng && opp && odds && (
         <div className="match-rim relative rounded-[28px] overflow-hidden p-[1px] shadow-[0_24px_50px_-24px_rgba(0,0,0,.9)]">
-          <div className="relative rounded-[27px] p-4 overflow-hidden" style={{ background: `linear-gradient(120deg, color-mix(in oklab, ${club(L, ng.h).primary} 50%, #070b14), #070b14 52%, color-mix(in oklab, ${club(L, ng.a).primary} 45%, #070b14))` }}>
-            {/* Pitch markings and floodlight behind the fixture. */}
-            <svg viewBox="0 0 340 300" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden>
-              <defs>
-                <radialGradient id="mc-light" cx="0.5" cy="0" r="0.8"><stop offset="0" stopColor="#fff" stopOpacity="0.16" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
-              </defs>
-              <rect width="340" height="300" fill="url(#mc-light)" />
-              <g fill="none" stroke="#fff" strokeOpacity="0.05" strokeWidth="1.2">
-                <line x1="170" y1="-10" x2="170" y2="310" /><circle cx="170" cy="150" r="62" />
-              </g>
-            </svg>
+          <div className="fixture relative rounded-[27px] p-4 overflow-hidden">
             <div className="flex items-center justify-between gap-2 text-[11.5px] uppercase tracking-[0.14em] text-white/70">
               <span className="truncate">{isLeague(ng.comp) ? `Следующий матч · ${ng.rd}-й тур` : gameLabel(ng)}</span>
               <span className="shrink-0">{dowRu(ng.day)}, {dateShort(ng.day)}</span>
@@ -117,12 +107,12 @@ export function Office() {
               <Side id={ng.a} />
             </div>
             {/* Home win, draw, away win. */}
-            <div className="relative flex h-1.5 rounded-full overflow-hidden mt-3 bg-white/10 gap-[2px]">
+            <div className="odds-line relative flex h-1.5 rounded-full overflow-hidden mt-3 bg-white/10 gap-[2px]">
               <div style={{ width: `${odds.h * 100}%`, background: `color-mix(in oklab, ${club(L, ng.h).primary} 70%, white 30%)` }} />
               <div style={{ width: `${odds.d * 100}%` }} className="bg-white/35" />
               <div style={{ width: `${odds.a * 100}%`, background: `color-mix(in oklab, ${club(L, ng.a).primary} 70%, white 30%)` }} />
             </div>
-            <div className="text-[11.5px] text-white/55 mt-3 leading-snug text-center">Шансы — {400} прогонов матчевого движка с вашими одиннадцатью и составом соперника.</div>
+            <div className="text-[11.5px] text-white/55 mt-3 leading-snug text-center">Прогноз по текущим составам</div>
             <div className="flex gap-2 mt-3">
               <Button full onClick={() => simulate('game', undefined, { watch: true })} icon={<Icon name="eye" size={16} />}>Смотреть матч</Button>
               <Button full onClick={() => go('roster', undefined, { tab: 'lineup' })} icon={<Icon name="roster" size={16} />}>Расстановка{t.lineup.auto ? ' · авто' : ''}</Button>
@@ -275,7 +265,7 @@ function Side({ id }: { id: string }) {
   const push = useNav((s) => s.push);
   const t = club(L, id);
   return (
-    <button onClick={() => push('team', { id })} className="press relative flex flex-col items-center w-24 min-w-0">
+    <button onClick={() => push('team', { id })} className="fixture-club press relative flex flex-col items-center w-24 min-w-0">
       <span className="relative block">
         <span className="absolute inset-0 blur-xl opacity-50 rounded-full scale-110" style={{ background: t.primary }} />
         <span className="relative block drop-shadow-[0_6px_12px_rgba(0,0,0,.5)]"><TeamBadge team={t} size={62} /></span>

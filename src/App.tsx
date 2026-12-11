@@ -52,25 +52,26 @@ function GameShell() {
           <motion.div
             key={`${tab}-${route.key}`}
             custom={dir}
-            className="absolute inset-0"
-            initial={{ x: dir > 0 ? '30%' : '-22%', opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: dir > 0 ? '-18%' : '30%', opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 42, mass: 0.9 }}
+            className="route-surface absolute inset-0" data-screen={route.name}
+            initial="start" animate="active" exit="leave"
+            variants={{
+              start: (d: number) => ({ x: d > 0 ? 46 : -28, scale: 0.974, opacity: 0 }),
+              active: { x: 0, scale: 1, opacity: 1, transition: { type: 'spring', stiffness: 460, damping: 36, mass: 0.8, opacity: { duration: 0.17 } } },
+              leave: (d: number) => ({ x: d > 0 ? -24 : 38, scale: 0.984, opacity: 0, pointerEvents: 'none', transition: { duration: 0.13 } }),
+            }}
           >
             <RouteKey.Provider value={route.key}><Comp params={route.params ?? {}} /></RouteKey.Provider>
           </motion.div>
         </AnimatePresence>
       </div>
-      <TabBar badges={badges} />
-      <Sidebar badges={badges} />
+      {desktop ? <Sidebar badges={badges} /> : <TabBar badges={badges} />}
       <SimOverlay />
       <ConflictDialog />
       <AnimatePresence>
         {ModalComp && (
           desktop ? (
             // On a PC the match centre opens as a window over the dimmed game.
-            <motion.div key={modal!.key} className="fixed inset-0 bottom-edge z-50 flex justify-center py-6 px-8 bg-black/75 backdrop-blur-xl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div key={modal!.key} className="fixed inset-0 bottom-edge z-50 flex justify-center py-6 px-8 bg-black/75" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <motion.div
                 className="relative w-full max-w-[820px] rounded-[28px] overflow-hidden border border-white/10 shadow-2xl"
                 style={{ background: 'var(--color-bg)' }}

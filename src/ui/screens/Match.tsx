@@ -55,7 +55,7 @@ function MatchReview({ params }: { params: Record<string, unknown> }) {
   const comp = gameLabel(g);
   const rows = box ? [...box.players].sort((a, b) => Number(b.home) - Number(a.home) || Number(b.started) - Number(a.started) || b.rt - a.rt) : [];
   return (
-    <div className="absolute inset-0 flex flex-col" style={{ background: '#05070d' }}>
+    <div className="match-room absolute inset-0 flex flex-col">
       <div className="absolute inset-0 opacity-70 pointer-events-none" style={{ background: `linear-gradient(100deg, color-mix(in oklab, ${H.primary} 45%, transparent), transparent 45%, transparent 55%, color-mix(in oklab, ${A.primary} 45%, transparent))` }} />
       <header className="relative pt-safe px-2 shrink-0">
         <div className="flex items-center h-12">
@@ -63,10 +63,10 @@ function MatchReview({ params }: { params: Record<string, unknown> }) {
           <div className="flex-1 text-center text-[12.5px] text-muted">{comp} · {dateLong(g.day)}</div>
           <div className="w-11" />
         </div>
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-3">
+        <div className="scoreboard grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-3">
           <div className="flex flex-col items-center gap-1 min-w-0"><TeamBadge team={H} size={52} /><div className="font-display uppercase text-[15px] truncate max-w-full">{H.ru}</div></div>
           <div className="text-center">
-            <motion.div key={`${score[0]}-${score[1]}`} initial={{ scale: 1.25 }} animate={{ scale: 1 }} className="num text-[46px] leading-none">{score[0]}:{score[1]}</motion.div>
+            <motion.div key={`${score[0]}-${score[1]}`} initial={{ scale: 0.79, opacity: 0.6 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 465, damping: 17 }} className="score-glass num text-[46px] leading-none">{score[0]}:{score[1]}</motion.div>
             <div className="text-[12px] text-muted mt-1">{live ? <span className="text-good pulse-soft">{Math.min(minute, total)}'</span> : g.pen ? `по пенальти ${g.pen[0]}:${g.pen[1]}` : g.et ? 'после доп. времени' : 'матч окончен'}</div>
           </div>
           <div className="flex flex-col items-center gap-1 min-w-0"><TeamBadge team={A} size={52} /><div className="font-display uppercase text-[15px] truncate max-w-full">{A.ru}</div></div>

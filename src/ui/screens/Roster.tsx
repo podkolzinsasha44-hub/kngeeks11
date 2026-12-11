@@ -1,3 +1,4 @@
+import { motion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import { useGame, useL } from '../../store/game';
 import { useNav } from '../../store/nav';
@@ -242,9 +243,12 @@ function PitchEditor({ L, t, sq }: { L: League; t: Team; sq: Player[] }) {
           if (!p) return <div key={i} className="absolute -translate-x-1/2 -translate-y-1/2" style={style}><EmptyCard width={cardW} label={ROLE_RU[r]} onClick={() => (sel ? tap({ zone: 'xi', i, id: null }) : setPick(i))} /></div>;
           const rating = Math.round(slotRating(p, r));
           return (
-            <div key={i} className={cx('absolute -translate-x-1/2 -translate-y-1/2', isSel('xi', i) && 'z-10')} style={style}>
+            <motion.div key={p.id} layout="position" layoutDependency={ln.form + ':' + i}
+              initial={{ opacity: 0, scale: 0.87 }} animate={{ opacity: 1, scale: 1 }}
+              transition={{ layout: { type: 'spring', stiffness: 320, damping: 29 }, opacity: { duration: .18, delay: i*.016 }, scale: { duration: .27, delay: i*.016 } }}
+              className={cx('absolute -translate-x-1/2 -translate-y-1/2', isSel('xi', i) && 'z-10')} style={style}>
               <PitchCard p={p} L={L} team={t} width={cardW} rating={rating} role={r} warn={rating < p.ovr - 2} unavailable={p.team !== t.id || !available(p)} pinned={pinnedIds.has(p.id)} selected={isSel('xi', i)} onClick={() => tap({ zone: 'xi', i, id: p.id })} />
-            </div>
+            </motion.div>
           );
         })}
       </Pitch>

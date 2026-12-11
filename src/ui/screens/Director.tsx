@@ -4,7 +4,7 @@ import { available, squad } from '../../engine/lineup';
 import { age, dispName } from '../../engine/util';
 import { agency, mentor, missions, pledge, startMission } from '../../engine/legacy';
 import type { Player } from '../../engine/types';
-import { PlayerPhoto } from '../components/media';
+import { PlayerChoice } from '../components/Choice';
 
 export function Director() {
   const L = useL(), t = L.teams[L.user], d = L.legacy;
@@ -22,9 +22,7 @@ export function Director() {
   const pick = (list: Player[], id: number) => list.find(p => p.id===id) ?? list[0];
   const player = pick(options,target), senior = pick(seniors,old), junior = pick(juniors,young);
   const select = (label:string, list:Player[], p:Player, set:(id:number)=>void) =>
-    <label>{label}<select value={p.id} onChange={e=>set(Number(e.target.value))}>
-      {list.map(x=><option key={x.id} value={x.id}>{dispName(x)} · {age(x,L)} г. · {x.ovr}</option>)}
-    </select></label>;
+    <PlayerChoice key={label} title={label} L={L} players={list} current={p} choose={set} />;
   const name = (id:number) => L.players[id] ? dispName(L.players[id]) : 'Игрок покинул клуб';
   return <section className="director">
     <div className="dir-stats">
@@ -38,17 +36,17 @@ export function Director() {
     </div>
     {tab===-1 && (a || c || b) && <button className="dir-summary" onClick={()=>switchTab(a||b?1:0)}>
       {a ? name(a.id)+' · стартов '+a.starts+'/2' : b ? 'Наставничество · '+b.minutes+'/180 мин' : c && missions[c.id].title+' · '+c.count+'/'+missions[c.id].goal} ›</button>}
-    {tab===0 && <article>
+    {tab===0 && <article className="expand-panel">
       <h3>{c?'Контракт с советом':'Выбери цель на 6 матчей'}</h3>
       <p>Все клубные турниры. Успех даёт +5 доверия и +2 репутации. Провал стоит 3 доверия и 1 репутации. До конца серии цель закреплена.</p>
       {missions.map((m,i)=>c ? c.id===i && <div key={i}><strong>{m.title} · {c.games}/6 матчей</strong><p>{c.count} из {m.goal} · {m.unit}</p></div> :
         <button key={i} onClick={()=>act(l=>startMission(l,i))}><strong>{m.title}</strong> · {m.goal} {m.unit} ›</button>)}
     </article>}
-    {tab===1 && <article>
+    {tab===1 && <article className="expand-panel">
       <h3>Личное обещание</h3>
       {a ? <div>{name(a.id)} · {a.starts}/2 старта · {a.games}/4 матча</div> : player && <>
         {select('Игрок',options,player,choose)}
-        <div className="flex items-center gap-3"><PlayerPhoto L={L} p={player}/><div>Мораль {Math.round(player.morale)} · лидерство {player.pers.lead}/20<br/>Агентство «{agency(player)}»</div></div>
+        <div className="flex items-center gap-3"><div>Мораль {Math.round(player.morale)} · лидерство {player.pers.lead}/20<br/>Агентство «{agency(player)}»</div></div>
         <button className="commit" onClick={()=>act(l=>pledge(l,player))}>Обещать 2 старта за 4 матча</button>
       </>}
       <p>Травмы и дисквалификации ставят отсчёт на паузу. Слово влияет на мораль и зарплатные запросы всех клиентов агентства. Капитаны и лидеры сильнее влияют на партнёров.</p>
@@ -60,12 +58,12 @@ export function Director() {
       </> : <p>Нужны ветеран от 28 лет и игрок до 22 лет, ещё не прошедший программу.</p>}
       <p>За 8 матчей подопечному нужно сыграть 180 минут в играх с участием наставника. Награда один раз за карьеру — +2 к профессионализму и +1 к потенциалу до лимита.</p>
     </article>}
-    {tab===2 && <article><h3>Когда ускоряемся?</h3>
+    {tab===2 && <article className="expand-panel"><h3>Когда ускоряемся?</h3>
       <p>В выбранные 30 минут частота атак растёт на 24%, в остальные минуты основного времени падает на 12%. При открытой игре соперник тоже получает больше шансов. План действует до смены.</p>
       {([undefined,'early','late'] as const).map((plan,i)=><button key={i} aria-pressed={t.tempoPlan===plan} onClick={()=>act(()=>{t.tempoPlan=plan})}>
         {['Ровный темп','Стартовый натиск · 1–30′','Штурм в концовке · 61–90′'][i]} {t.tempoPlan===plan && '✓'}</button>)}
     </article>}
-    {tab===3 && <article><h3>Хроника карьеры</h3>
+    {tab===3 && <article className="expand-panel"><h3>Хроника карьеры</h3>
       {best && <strong>Крупнейшая победа · {best.score}</strong>}
       {!d?.log.length && <p>Здесь появятся рекорды, обещания и итоги заданий.</p>}
       <div className="max-h-72 overflow-auto">{d?.log.map((x,i)=><div className="chronicle" key={i}><small>{x.day.split('-').reverse().join('.')} · {x.club}</small>{x.text}</div>)}</div>
