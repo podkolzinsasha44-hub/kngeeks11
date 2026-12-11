@@ -1,0 +1,33 @@
+import {chromium} from 'playwright-core';
+const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']});
+const page=await browser.newPage({viewport:{width:402,height:874},deviceScaleFactor:1.5,isMobile:true,hasTouch:true,serviceWorkers:'block'});
+page.setDefaultTimeout(20000);
+page.on('pageerror',e=>{console.error(e.message);process.exitCode=1});
+page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('ERR_FAILED'))console.log(m.text().slice(0,200))});
+await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:4173')?r.continue():r.abort());
+try{
+await page.goto('http://127.0.0.1:4173/');
+await page.waitForFunction(()=>window.__fgm?.game.getState().world);
+await page.evaluate(()=>window.__fgm.game.getState().start({team:'SPA',seed:42,gmName:'Test'}));
+const click=name=>page.getByRole('button',{name,exact:true}).first().click();
+await click('Смотреть матч');
+await page.locator('.tv-info span').filter({hasText:/В атаке/}).waitFor();
+await page.screenshot({path:'/tmp/pitch.png'});
+await click('Пауза');
+await click('ТВ-камера');
+await page.waitForTimeout(500);
+await page.screenshot({path:'/tmp/wide.png'});
+await click('×10');
+await click('Играть');
+await page.getByText('перерыв',{exact:true}).waitFor();
+await click('Играть');
+await page.getByText('матч окончен',{exact:true}).waitFor();
+console.log('shots',await page.locator('.tv-shots button').count(),await page.locator('.score-glass').innerText());
+await page.locator('.tv-shots .goal').first().click();
+await page.locator('[data-sheet] .tv-info span').filter({hasText:/В атаке|Пенальти/}).waitFor();
+await page.waitForTimeout(1600);
+await page.screenshot({path:'/tmp/replay.png'});
+await page.locator('[data-sheet] .tv-info span').filter({hasText:/ГОЛ!|Сейв/}).waitFor();
+await page.screenshot({path:'/tmp/shot.png'});
+console.log('result',await page.locator('[data-sheet] .tv-info').innerText());
+}finally{await browser.close()}

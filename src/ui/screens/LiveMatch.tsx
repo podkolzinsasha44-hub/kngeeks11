@@ -1,3 +1,6 @@
+import { TV } from '../pitch/TV';
+import { sequence, type Sequence } from '../../engine/broadcast';
+import { useEffects } from '../effects';
 import { Pulse } from '../components/Pulse';
 import { memo, useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
@@ -28,13 +31,21 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
   const toast = useGame((s) => s.toast);
   const g = L.games.find((x) => x.id === id)!;
   const live = useMemo(() => { let m = running.get(id); if (!m) { m = startLive(L, g); running.set(id, m); } return m; }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [, setV] = useState(0);
+  const [v, setV] = useState(0);
   const [speed, setSpeed] = useState<keyof typeof SPEED>('1');
   const [paused, setPaused] = useState(false);
   const [subOpen, setSubOpen] = useState(false);
   const home = g.h === L.user;
   const H = club(L, g.h), A = club(L, g.a);
-  const me = live.view(home);
+  const lite=useEffects(s=>s.lite);
+  const [show,setShow]=useState(!lite);
+  const field=show && speed!=='10';
+  const [clip,setClip]=useState<Sequence|null>(null);
+  const snapshot=()=>({score:live.score(), count:live.events.length, me:live.view(home), opp:live.view(!home),poss:live.possession()});
+  const [pending,hold]=useState<{before:ReturnType<typeof snapshot>;queue:Sequence[]}|null>(null);
+  const controls=live.view(home);
+  const me = pending?.before.me ?? controls;
+  const seed=L.seed ^ id;
 
   const finish = () => {
     while (!live.done) live.tick();
@@ -43,29 +54,53 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
     onDone();
   };
 
-  useEffect(() => {
-    if (paused || live.done) return;
-    const t = setInterval(() => {
-      const before = live.score().join(':');
+  // Play all the attacks in the current minute before exposing the new score.
+  // Tactics and substitutions affect the next engine tick, never a recorded shot.
+  const settle=(prior:number[])=>{
+    if(live.minute===45&&!live.done)setPaused(true);
+    if(live.score().join(':')!==prior.join(':')&&L.settings.sound)horn();
+    hold(null);
+    setV(n=>n+1);
+  };
+  const complete=()=>{
+    if(!pending)return;
+    const [next,...rest]=pending.queue;
+    if(next){setClip(next);hold({...pending,queue:rest})}
+    else settle(pending.before.score);
+  };
+  useEffect(()=>{
+    if(pending){
+      if(!field){setClip(null);settle(pending.before.score)}
+      return;
+    }
+    if(live.done){finish();return}
+    if(paused)return;
+    const timer=setTimeout(()=>{
+      const before=snapshot(),idx=live.attempts.length;
       live.tick();
-      // Half-time: a moment for decisions.
-      if (live.minute === 45 && !live.done) setPaused(true);
-      if (live.score().join(':') !== before && L.settings.sound) horn();
-      setV((v) => v + 1);
-      if (live.done) clearInterval(t);
-    }, SPEED[speed]);
-    return () => clearInterval(t);
-  }, [paused, speed, live]); // eslint-disable-line react-hooks/exhaustive-deps
+      if(field){
+        const forms:[typeof H.lineup.form,typeof A.lineup.form]=[H.lineup.form,A.lineup.form];
+        const queue=live.attempts.slice(idx).map(a=>sequence(seed,a.minute,forms,a.sides,live.possession(),a));
+        if(!queue.length && (live.minute===1 || live.minute%4===0) && !live.done){
+          queue.push(sequence(seed,live.minute,forms,home?[before.me,before.opp]:[before.opp,before.me],live.possession()));
+        }
+        const first=queue.shift();
+        if(first){setClip(first);hold({before,queue});return}
+      }
+      settle(before.score);
+    },field?85:SPEED[speed]);
+    return ()=>clearTimeout(timer);
+  },[v,field,pending,paused,speed,live]);
 
-  useEffect(() => { if (live.done) finish(); }, [live.done]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const score = live.score();
+  const score=pending?.before.score ?? live.score();
   const mineGoals = home ? score[0] : score[1], theirGoals = home ? score[1] : score[0];
-  const opp = live.view(!home);
-  const poss = live.possession();
+  const opp = pending?.before.opp ?? live.view(!home);
+  const poss = pending?.before.poss ?? live.possession();
   const setTactic = (t: Tactic) => { live.setTactic(home, t); setV((v) => v + 1); };
   // The engine appends to one array. Keep the feed stable between events.
-  const events = useMemo(() => [...live.events].reverse(), [live, live.events.length]);
+  const count=pending?.before.count ?? live.events.length;
+  const shown=useMemo(()=>live.events.slice(0,count),[live,count]);
+  const events = useMemo(() => [...shown].reverse(), [shown]);
   return (
     <div className="match-room absolute inset-0 flex flex-col">
       <div className="absolute inset-0 opacity-70 pointer-events-none" style={{ background: `linear-gradient(100deg, color-mix(in oklab, ${H.primary} 45%, transparent), transparent 45%, transparent 55%, color-mix(in oklab, ${A.primary} 45%, transparent))` }} />
@@ -73,7 +108,7 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
         <div className="flex items-center h-12">
           <button onClick={finish} className="press h-11 px-3 flex items-center gap-1 text-[13px] text-muted" aria-label="Досыграть"><Icon name="ff" size={16} /> Итог</button>
           <div className="flex-1 text-center text-[12.5px] text-muted truncate">{gameLabel(g)} · {dateLong(g.day)}</div>
-          <div className="w-[72px]" />
+          <button className="press glass rounded-full px-3 h-11 text-sm" onClick={()=>{if(speed==='10')setSpeed('1');setShow(!field)}}>{field?'Лента':'3D'}</button>
         </div>
         <div className="scoreboard grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-2">
           <div className="flex flex-col items-center gap-1 min-w-0"><TeamBadge team={H} size={48} /><div className="font-display uppercase text-[14px] truncate max-w-full">{H.ru}</div></div>
@@ -84,7 +119,7 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
           <div className="flex flex-col items-center gap-1 min-w-0"><TeamBadge team={A} size={48} /><div className="font-display uppercase text-[14px] truncate max-w-full">{A.ru}</div></div>
         </div>
         <div className="px-3 pb-2">
-          <Pulse events={live.events} home={g.h} minute={live.minute}/>
+          <Pulse events={shown} home={g.h} minute={live.minute}/>
           <div className="grid grid-cols-4 gap-1 mt-2 text-center text-[11px] text-muted tnum">
             <div><div className="num text-[14px] text-ink">{Math.round(poss * 100)}–{100 - Math.round(poss * 100)}</div>владение</div>
             <div><div className="num text-[14px] text-ink">{(home ? me : opp).shots}–{(home ? opp : me).shots}</div>удары</div>
@@ -94,6 +129,8 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
         </div>
       </header>
 
+      <div className={field?'tv-stage':'relative flex flex-col flex-1 min-h-0'}>
+        {field && <TV H={H} A={A} clip={clip} paused={paused} rate={Number(speed)} onEnd={complete}/>}
       <div className="relative scroll flex-1 px-4">
         {paused && live.minute === 45 && (
           <Card className="mt-1 mb-2 border-warn/40">
@@ -106,14 +143,15 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
         <EventFeed events={events} home={g.h}/>
         <div className="h-6" />
       </div>
+      </div>
 
       <div className="relative shrink-0 px-3 pt-2 pb-safe glass-strong rounded-t-[24px]">
         <div className="flex items-center gap-2">
-          <Segmented<Tactic> className="flex-1" value={me.tactic} onChange={setTactic} options={[{ v: 'defense', label: 'Оборона' }, { v: 'balanced', label: 'Баланс' }, { v: 'attack', label: 'Атака' }]} />
+          <Segmented<Tactic> className="flex-1" value={controls.tactic} onChange={setTactic} options={[{ v: 'defense', label: 'Оборона' }, { v: 'balanced', label: 'Баланс' }, { v: 'attack', label: 'Атака' }]} />
         </div>
         <div className="flex items-center gap-2 mt-2 mb-2">
           <Button size="sm" onClick={() => setPaused(!paused)} icon={<Icon name={paused ? 'play' : 'pause'} size={15} />}>{paused ? 'Играть' : 'Пауза'}</Button>
-          <Button size="sm" disabled={me.subs >= me.maxSubs} onClick={() => { setPaused(true); setSubOpen(true); }} icon={<Icon name="swap" size={15} />}>Замена {me.subs}/{me.maxSubs}</Button>
+          <Button size="sm" disabled={controls.subs >= me.maxSubs} onClick={() => { setPaused(true); setSubOpen(true); }} icon={<Icon name="swap" size={15} />}>Замена {controls.subs}/{me.maxSubs}</Button>
           <Segmented<keyof typeof SPEED> className="flex-1" value={speed} onChange={setSpeed} options={[{ v: '1', label: '×1' }, { v: '3', label: '×3' }, { v: '10', label: '×10' }]} />
         </div>
       </div>

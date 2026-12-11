@@ -93,7 +93,21 @@ interface Side {
   stats: PStat[];
 }
 
+// Render data is transient. It never advances the career RNG or changes a match.
+export type FieldSide = Pick<LiveSide,'tactic'> & {form?:Lineup['form']; on: Pick<OnPitch,'p'|'slot'|'cond'>[]};
+export interface Attempt {
+  minute: number;
+  home: boolean;
+  shooter: number;
+  passer?: number;
+  penalty: boolean;
+  outcome: 'goal'|'save'|'miss';
+  shot: GameResult['shotsMap'][number];
+  sides: [FieldSide,FieldSide];
+}
+
 export interface MatchBox {
+  attempts: Attempt[];
   result: GameResult;
   players: PStat[];
   home: MatchSide;
@@ -212,6 +226,15 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
   const detail = !!o.detail;
   const H = mkSide(players, home, true), A = mkSide(players, away, false);
   const events: GameEvent[] = [];
+  const attempts: Attempt[] = [];
+  const snapshot = (side: Side): FieldSide => ({
+    form: side.in.lineup.form, tactic: side.in.tactic, on: side.on.map(({p,slot,cond})=>({p,slot,cond})),
+  });
+  const recordShot = (att: Side, minute: number, shooter: number, penalty: boolean) => {
+    const shot = shotsMap[shotsMap.length-1];
+    attempts.push({ minute, home: att.home, shooter, penalty, shot,
+      outcome: shot.goal ? 'goal' : 'miss', sides: [snapshot(H),snapshot(A)] });
+  };
   const shotsMap: GameResult['shotsMap'] = [];
   const injuries: GameResult['injuries'] = [];
   const momentum = new Array(18).fill(0);
@@ -277,6 +300,7 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
     if (type === 'goal' && next() < 0.72) {
       assist = pickW(att.on, assistWeight, shooter);
       if (assist) assist.st.a++;
+      if (detail && assist) attempts[attempts.length-1].passer = assist.p.id;
     }
     ev({
       m: minute, type, team: att.in.id, players: assist ? [shooter.p.id, assist.p.id] : [shooter.p.id],
@@ -297,9 +321,14 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
         momentum[Math.min(17, Math.floor((minute - 1) / 5))] += (att.home ? 1 : -1) * K.PEN_P;
         const scored = next() < p;
         if (detail) shotsMap.push({ team: att.in.id, x: 0.885, y: 0.5, goal: scored, xg: K.PEN_P });
+        if (detail) recordShot(att,minute,taker.p.id,true);
         if (scored) { att.onT++; goal(att, dfn, taker, minute, 'Гол с пенальти!', 'pen'); return; }
         const keeper = dfn.on.find((x) => x.slot === 'GK');
-        if (next() < 0.7) { att.onT++; if (keeper) keeper.st.sv++; }
+        if (next() < 0.7) {
+          att.onT++;
+          if (keeper) keeper.st.sv++;
+          if (detail) attempts[attempts.length-1].outcome = 'save';
+        }
         ev({ m: minute, type: 'penmiss', team: att.in.id, players: [taker.p.id], text: `${nm(taker.p)} не забивает пенальти` });
       }
     }
@@ -321,6 +350,7 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
       const x = kind === 0 ? 0.9 + next() * 0.06 : kind === 1 ? 0.84 + next() * 0.1 : kind === 2 ? 0.76 + next() * 0.14 : 0.62 + next() * 0.14;
       const y = kind <= 1 ? 0.36 + next() * 0.28 : 0.2 + next() * 0.6;
       shotsMap.push({ team: att.in.id, x, y, goal: scored, xg: p });
+      recordShot(att,minute,shooter.p.id,false);
     }
     if (scored) {
       att.onT++;
@@ -332,6 +362,7 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
       att.onT++;
       const keeper = dfn.on.find((x) => x.slot === 'GK');
       if (keeper) keeper.st.sv++;
+      if (detail) attempts[attempts.length-1].outcome = 'save';
       if (kind <= 1) ev({ m: minute, type: 'save', team: dfn.in.id, players: keeper ? [keeper.p.id, shooter.p.id] : [shooter.p.id], text: `${keeper ? nm(keeper.p) : 'Вратарь'} спасает после удара ${nm(shooter.p)}` });
     } else if (kind === 0) {
       ev({ m: minute, type: 'chance', team: att.in.id, players: [shooter.p.id], text: `${nm(shooter.p)} упускает отличный момент` });
@@ -473,7 +504,7 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
       posH: possN ? possH / possN : 0.5,
       events, mom, shotsMap, injuries, momentum,
     };
-    box = { result, players: all, home, away };
+    box = { result, players: all, home, away, attempts };
   };
 
   // The match is played one minute per tick: 1..90, extra time 91..120 in a knock-out game when level, then penalties.
@@ -505,7 +536,7 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
     get minute() { return box ? (et ? 120 : 90) : m - 1; },
     get done() { return !!box; },
     get box() { return box; },
-    events,
+    events, attempts,
     score: () => [H.goals, A.goals],
     tick,
     setTactic: (home: boolean, t: Tactic) => {
@@ -549,6 +580,7 @@ export interface LiveMatch {
   readonly done: boolean;
   readonly box: MatchBox | null;
   readonly events: GameEvent[];
+  readonly attempts: Attempt[];
   score(): number[];
   /** Plays the next minute (extra time and penalties when they are due). */
   tick(): void;

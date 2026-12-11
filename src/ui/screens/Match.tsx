@@ -1,3 +1,4 @@
+import { Highlights } from '../pitch/TV';
 import { Pulse } from '../components/Pulse';
 import { useEffect, useMemo, useState } from 'react';
 import { club, gameLabel } from '../../engine/ucl';
@@ -82,6 +83,7 @@ function MatchReview({ params }: { params: Record<string, unknown> }) {
         {!live && box && <div className="px-3 pb-2"><Segmented value={tab} onChange={setTab} options={[{ v: 'events', label: 'События' }, { v: 'stats', label: 'Статистика' }, { v: 'players', label: 'Оценки' }]} /></div>}
       </header>
       <div className="relative scroll flex-1 px-4 pb-safe">
+        {box && !live && tab==='events' && <Highlights shots={box.attempts} H={H} A={A} seed={L.seed ^ g.id}/>}
         {box && (live || tab==='events') && <Pulse events={shown} home={g.h} minute={live?Math.min(minute,total):total}/>}
         {!box && (
           <Card className="mt-2">
