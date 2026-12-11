@@ -366,7 +366,7 @@ export function lineupOnPitch(L: { players: Record<number, Player> }, ln: Lineup
 
 export function adjust(s: Strength, coach: number, tactic: Team['tactic']): Strength {
   const c = (coach - 72) * 0.06;
-  const ta = tactic === 'attack' ? 1.2 : tactic === 'defense' ? -1.2 : 0;
+  const ta = tactic === 'attack' ? 2.4 : tactic === 'defense' ? -2.4 : 0;
   return { att: s.att + c + ta, mid: s.mid + c, def: s.def + c - ta, gk: s.gk };
 }
 

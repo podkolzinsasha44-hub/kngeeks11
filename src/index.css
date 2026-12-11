@@ -491,3 +491,54 @@ button {
   background: conic-gradient(var(--accent), rgba(255, 255, 255, 0.06) 25%, rgba(255, 255, 255, 0.03) 50%, color-mix(in oklab, var(--accent) 50%, white) 70%, rgba(255, 255, 255, 0.06) 85%, var(--accent));
   animation: spin 9s linear infinite;
 }
+
+/* Club colours, pitch markings and editorial typography */
+.club-cover,.director,.legacy-note {
+  --signal: color-mix(in srgb,var(--accent) 45%,white);
+  border:1px solid #ffffff1f;
+  background:#101926;
+  padding:16px;
+}
+.club-cover {
+  border-radius:22px 22px 0 0;
+  background:
+    linear-gradient(90deg,#0b1220 4%,#0b1220ca 56%,transparent),
+    radial-gradient(circle at 100% 50%,transparent 42px,#ffffff33 43px 44px,transparent 45px),
+    repeating-linear-gradient(115deg,#ffffff09 0 24px,transparent 24px 48px),
+    linear-gradient(120deg,#121f31,color-mix(in srgb,var(--accent) 70%,#152344));
+  border-top:3px solid var(--signal);
+}
+.club-cover .text-faint,.club-cover .text-muted {color:#ced9e9}
+.director {margin-bottom:16px;border-top:none;border-radius:0 0 22px 22px;padding:0;overflow:hidden}
+.dir-stats,.dir-tabs {display:flex}
+.dir-stats {gap:14px;padding:12px 14px;color:#c3cede;font-size:12px}
+.dir-stats div {flex:1}
+.dir-stats b {float:right;color:white;font-variant-numeric:tabular-nums}
+.dir-stats span,.dir-stats i {display:block;border-radius:8px;height:3px;background:#ffffff20;margin-top:6px;clear:both}
+.dir-stats i {background:var(--signal)}
+.director button,.director select {min-height:44px;font-weight:600;font-size:13px;cursor:pointer}
+.dir-tabs button {flex:1;background:#ffffff06;border-top:1px solid #ffffff12}
+.director button:hover,.director button[aria-expanded=true],.director button[aria-pressed=true],.director button.commit {background:var(--signal);color:#09101c}
+.director article,.legacy-note {display:grid;gap:10px;padding:16px;color:#dfe9f8;font-size:14px}
+.director h3 {font:600 21px var(--font-display);text-transform:uppercase}
+.director p,.director label {color:#b4c4da;font-size:13px;line-height:1.55}
+.director article button,.director select,.legacy-note {border-radius:13px;padding:11px;background:#1a293c;text-align:left;width:100%;min-width:0}
+.director select {display:block;color:white;margin-top:4px}
+.director .commit {text-align:center}
+.director article>* {min-width:0}
+.dir-summary {width:100%;color:var(--signal)}
+.chronicle {padding:10px 0;border-top:1px solid #ffffff1a}
+.chronicle small {display:block;color:var(--signal);margin-bottom:4px}
+.legacy-mode {width:100%;border:1px solid #ffffff20;background:#162337;color:#e8f4ff;font-size:14px;border-radius:14px;padding:12px;margin-bottom:10px;min-height:44px}
+.legacy-launch {
+  background:
+    linear-gradient(180deg,#07162026 0%,#060d18f5 76%),
+    radial-gradient(ellipse at 50% 20%,#15806b77,transparent 58%),
+    repeating-linear-gradient(116deg,#12293b 0 5vw,#102334 5vw 10vw);
+}
+.launch-mark {display:grid;justify-items:center;gap:14px;color:#99ffd5;font-size:11px;font-weight:700;letter-spacing:.28em;margin-top:24px}
+.launch-title {font-size:clamp(38px,13vw,88px);line-height:1.2;font-weight:700;letter-spacing:-.04em;margin-top:8px;transform:skew(-7deg);color:white}
+.launch-title em {color:#99ffd5;font-style:normal}
+.legacy-launch p {color:#b4c9d6;margin-bottom:16px}
+.legacy-launch p.text-faint {color:#8999ac;margin-bottom:0}
+@media (max-height:680px) {.launch-mark svg {display:none}.launch-title {font-size:38px}}

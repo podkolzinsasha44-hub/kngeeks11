@@ -1,3 +1,4 @@
+import { scenario, type Scenario } from './legacy';
 // Builds a new career from the data snapshot (public/data/world.json).
 import { aiLineup, updateStrategies } from './ai';
 import { modelValue, wageFor } from './contracts';
@@ -49,6 +50,7 @@ export interface WorldJson {
 }
 
 export interface NewCareerOpts {
+  scenario?: Scenario;
   team: string;
   gmName: string;
   seed?: number;
@@ -219,6 +221,7 @@ export function newCareer(world: WorldJson, o: NewCareerOpts): League {
   });
   pushNews(L, { kind: 'league', title: `${LEAGUES[me.lg].name}: действующий чемпион — «${L.teams[champ]?.ru ?? '—'}». Обладатель Кубка России — «${L.teams[world.facts.cup]?.ru ?? '—'}»` });
   pushNews(L, { kind: 'intl', title: 'Чемпионат мира 2026: чемпион — Испания, серебро у Аргентины, бронза у Англии', important: true });
+  if (o.scenario) scenario(L,o.scenario);
   L.rng = getState();
   return L;
 }

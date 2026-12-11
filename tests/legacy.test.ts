@@ -1,0 +1,50 @@
+import fs from 'node:fs';
+import { expect, it } from 'vitest';
+import { newCareer, type WorldJson } from '../src/engine/world';
+import { careerMatch, pledge, mentor, startMission, standing, scoutDay } from '../src/engine/legacy';
+import { simulateMatch } from '../src/engine/match';
+import { sideOf } from '../src/engine/projection';
+import { squad } from '../src/engine/lineup';
+import { intensity } from '../src/engine/style';
+
+const world: WorldJson = JSON.parse(fs.readFileSync('public/data/world.json','utf8'));
+const career = () => newCareer(world,{ team:'SPA',gmName:'Test',seed:42 });
+it('counts actual starts, rewards the pair once and finishes the board target',()=>{
+  const L=career(), team=L.teams.SPA;
+  const box=simulateMatch(L.players,sideOf(team),sideOf(L.teams.ZEN));
+  const [s,j]=box.players.filter(x=>x.p.team==='SPA' && x.started);
+  s.p.bd='1992-01-01'; j.p.bd='2007-01-01'; j.p.pot=85;
+  j.min=90;
+  const game={id:1,day:L.date,h:'SPA',a:'ZEN',comp:'RPL'};
+  j.p.inj=null; j.p.susp=0;
+  pledge(L,j.p); mentor(L,s.p,j.p); startMission(L,0); startMission(L,1);
+  const trust=L.owner.trust;
+  for(let i=0;i<6;i++) careerMatch(L,game,box);
+  expect(standing(L,j.p)).toBe(1);
+  expect(L.owner.trust).toBe(trust+5);
+  expect(j.p.pot).toBe(86);
+  mentor(L,s.p,j.p);
+  expect(L.legacy?.pair).toBeUndefined();
+  expect(L.legacy?.challenge).toBeUndefined();
+});
+it('pauses a pledge during a ban and penalizes broken promises',()=>{
+  const L=career();
+  const box=simulateMatch(L.players,sideOf(L.teams.SPA),sideOf(L.teams.ZEN));
+  const p=squad(L,'SPA').find(p=>!box.players.some(x=>x.p===p))!;
+  p.inj=null; p.susp=0;
+  pledge(L,p);
+  const game={id:1,day:L.date,h:'SPA',a:'ZEN',comp:'RPL'};
+  p.susp=1; careerMatch(L,game,box);
+  expect(L.legacy?.promise?.games).toBe(0);
+  p.susp=0;
+  for(let i=0;i<4;i++) careerMatch(L,game,box);
+  expect(standing(L,p)).toBe(-2);
+});
+it('researches shortlisted players and conserves planned intensity over 90 minutes',()=>{
+  const L=career(), p=squad(L,'ZEN')[0];
+  L.scouting.shortlist.push(p.id);
+  for(let i=0;i<31;i++) scoutDay(L);
+  expect(L.scouting.know[p.id]).toBe(1);
+  expect(intensity('late',91)).toBe(1);
+  expect(intensity('early',1)*30+intensity('early',90)*60).toBeCloseTo(90);
+});

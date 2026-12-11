@@ -253,6 +253,8 @@ export function CareerScreen() {
       delete old.lineup.pinned;
       aiLineup(L, old);
       old.lineup.auto = true;
+      delete old.tempoPlan;
+      if (L.legacy) { delete L.legacy.challenge; delete L.legacy.promise; delete L.legacy.pair; }
       L.user = id;
       L.gm.fired = false; L.gm.offers = undefined; L.gm.hiredSeason = L.season;
       L.owner.trust = 55; L.owner.warnings = 0;

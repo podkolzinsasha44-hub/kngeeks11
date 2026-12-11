@@ -1,3 +1,4 @@
+import { standing } from './legacy';
 // Money: market value, wages, contract talks.
 import { LEAGUES, foreignLimit, isForeign } from './leagues';
 import { squad, touchSquads } from './lineup';
@@ -120,7 +121,7 @@ export function askingWage(L: League, p: Player, t: Team, kind: Negotiation['kin
   let ask = Math.max(base, cur * (kind === 'extend' ? 1.05 : 1.15)) * (1 + (p.pers.greed - 10) * 0.015) * (1 + clamp(0.75 - i, -0.1, 0.5));
   if (a <= 23) ask *= 1 + clamp((p.pot - p.ovr) * 0.02, 0, 0.3);
   const diff = L.settings.difficulty === 'rookie' ? 0.92 : L.settings.difficulty === 'hard' ? 1.08 : 1;
-  return roundMoney(ask * diff);
+  return roundMoney(ask * diff * (t.id === L.user ? 1 - standing(L,p) * 0.015 : 1));
 }
 
 export function startTalks(L: League, p: Player, teamId: string, kind: Negotiation['kind'], fee?: number): Negotiation {

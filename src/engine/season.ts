@@ -1,3 +1,4 @@
+import { careerMatch, scoutDay } from './legacy';
 // The daily loop: line-ups, matches of every competition, weekly and monthly routines.
 import { aiLineup, aiRenewals, fixForeign, foreignOnPitch, groupByTeam, updateStrategies } from './ai';
 import { updateValues } from './contracts';
@@ -123,6 +124,7 @@ function checkEnds(L: League) {
 }
 
 function applyGame(L: League, g: Game, box: MatchBox) {
+  careerMatch(L, g, box);
   const r = box.result;
   g.played = true;
   g.hs = r.hs; g.as = r.as; g.shH = r.shH; g.shA = r.shA; g.mom = r.mom;
@@ -205,6 +207,7 @@ function applyGame(L: League, g: Game, box: MatchBox) {
 }
 
 function daily(L: League) {
+  scoutDay(L);
   const back: Player[] = [];
   const keep = !!L.settings.ageless;
   for (const id in L.players) {

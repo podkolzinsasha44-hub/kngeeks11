@@ -1,3 +1,4 @@
+import { Director } from './Director';
 import { motion } from 'motion/react';
 import { club, gameLabel, UCL, uclOrder, uclStage } from '../../engine/ucl';
 import { openUcl } from './Ucl';
@@ -35,7 +36,7 @@ export function Office() {
   const t = L.teams[L.user];
   const ng = nextUserGame(L);
   const lim = foreignLimit(L, t.lg);
-  const xiKey = t.lineup.xi.join(',') + t.lineup.form + t.tactic;
+  const xiKey = t.lineup.xi.join(',') + t.lineup.form + t.tactic + (t.tempoPlan ?? '');
   const opp = ng ? club(L, ng.h === L.user ? ng.a : ng.h) : null;
   // The odds come from the match engine itself, played with the two elevens as they stand now.
   // During a simulation they follow only the next opponent, with fewer runs, and are played in full once it stops.
@@ -62,7 +63,7 @@ export function Office() {
       <div className="lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-8 lg:items-start">
       <div className="min-w-0">
       {/* Hero */}
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-4 pt-1 pb-4">
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="club-cover flex items-center gap-3">
         <div className="relative shrink-0">
           <div className="absolute inset-0 blur-2xl opacity-70 rounded-full scale-125" style={{ background: t.primary }} />
           <span className="relative block drop-shadow-[0_8px_16px_rgba(0,0,0,.55)]"><TeamBadge team={t} size={76} /></span>
@@ -76,6 +77,7 @@ export function Office() {
           <div className="text-[12.5px] text-faint mt-0.5">{dowRu(L.date)}, {dateLong(L.date)} · сила старта <span className="num text-ink/80">{teamPower(L, t).toFixed(0)}</span></div>
         </div>
       </motion.div>
+      <Director />
 
       {!valid && (
         <Card className="mb-3 border-bad/40" onClick={() => go('roster', undefined, { tab: 'lineup' })}>

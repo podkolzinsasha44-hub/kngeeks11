@@ -1,3 +1,5 @@
+import { agency, standing } from '../../engine/legacy';
+import { signature, abilities } from '../../engine/style';
 import { dateRu } from '../../engine/medical';
 import { addDays } from '../../engine/util';
 import { matchesRu } from '../components/Medical';
@@ -65,6 +67,7 @@ export function PlayerScreen({ params }: { params: Record<string, unknown> }) {
         </div>
         <div className="min-w-0 lg:pt-2">
           <Facts L={L} p={p} />
+          {p.team !== L.user && p.st !== "RET" && playerAge(L,p)<27 && <div className="text-[13px] text-muted mt-2">{shortlisted ? "Отчёт скаутов · " + Math.floor((L.scouting.know[p.id] ?? 0)*100) + "%" : "Нажмите звезду для оценки потенциала скаутами."}</div>}
           <Actions L={L} p={p} />
           <Segmented className="mt-5" value={tab} onChange={setTab} options={[{ v: 'info', label: 'Обзор' }, { v: 'stats', label: 'Статистика' }, { v: 'contract', label: 'Контракт' }]} />
           {tab === 'info' && <Info p={p} />}
@@ -205,10 +208,12 @@ function LoanSheet({ L, p, onClose }: { L: League; p: Player; onClose: () => voi
 }
 
 function Info({ p }: { p: Player }) {
+  const L = useL();
   const a = p.r as unknown as Record<string, number>;
   const keys = p.pos === 'G' ? KEEP : OUT;
   return (
     <>
+      <div className="legacy-note mt-4"><span><strong>{signature(p)}</strong> · {abilities[signature(p)]}</span>Агентство «{agency(p)}» · отношения {standing(L,p)} · поправка к запросу зарплаты {standing(L,p)*-1.5}%</div>
       <SectionTitle>Характеристики</SectionTitle>
       <Card>
         <div className="grid grid-cols-2 gap-x-5 gap-y-2.5">

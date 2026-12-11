@@ -191,6 +191,7 @@ export interface Coach {
 }
 
 export interface Team {
+  tempoPlan?: 'early' | 'late';
   id: string;
   /** League of the club. Clubs from outside the simulated leagues (Champions League guests) carry 'EXT'. */
   lg: LeagueId;
@@ -511,6 +512,7 @@ export interface IntlState {
 }
 
 export interface League {
+  legacy?: import('./legacy').Legacy;
   v: number;
   seed: number;
   rng: [number, number, number, number];

@@ -127,5 +127,7 @@ export const photoUrl = (p: Player, size: 'original' | 'big' | 'header' = 'heade
 
 /** Scouts know their own players exactly; for others the potential is an estimate. */
 export function potLabel(L: League, p: Player) {
-  return p.team === L.user || playerAge(L, p) >= 27 ? `${p.pot}` : `${Math.max(p.ovr, p.pot - 3)}–${Math.min(99, p.pot + 3)}`;
+  const spread = Math.ceil(5 * (1 - (L.scouting.know[p.id] ?? 0)));
+  if (p.team === L.user || playerAge(L,p) >= 27 || spread <= 0) return String(p.pot);
+  return [Math.max(p.ovr,p.pot-spread),Math.min(99,p.pot+spread)].join('–');
 }

@@ -1,3 +1,4 @@
+import type { Scenario } from '../../engine/legacy';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { useGame } from '../../store/game';
@@ -23,12 +24,17 @@ export function Menu() {
   const last = saves.find((s) => s.id === lastSaveId()) ?? saves[0];
   if (mode === 'new') return <NewCareer onBack={() => setMode('menu')} />;
   return (
-    <div className="absolute inset-0 flex flex-col px-5 pt-safe pb-safe z-10">
+    <div className="legacy-launch absolute inset-0 flex flex-col px-5 pt-safe pb-safe z-10 overflow-y-auto">
       <div className="flex-1 flex flex-col items-center justify-center text-center">
-        <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 18 }} className="text-[72px] leading-none">⚽</motion.div>
-        <motion.h1 initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.1 }} className="font-display uppercase text-[46px] leading-[1.1] tracking-wide mt-4 text-gradient-ice">Football GM</motion.h1>
+        <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 18 }} className="launch-mark">
+          <svg width="104" height="84" viewBox="0 0 104 84" fill="none" aria-hidden="true">
+            <path d="M12 5H92L86 52Q80 66 52 79Q24 66 18 52Z" stroke="currentColor" strokeWidth="3"/>
+            <path d="M25 16H56L52 25H36L33 32H48L44 41H30L26 51Z M62 16H82L78 25H64L54 50L65 44L67 39H61L65 31H80L72 51L48 65L40 58L55 22Z" fill="currentColor"/>
+          </svg>
+          <span>СЕЗОН • 26/27</span></motion.div>
+        <motion.h1 initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.1 }} className="launch-title font-display uppercase">Football <em>GM</em></motion.h1>
         <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }} className="text-muted mt-3 max-w-[320px] text-[15px]">
-          Сезон 2026/27. Реальные клубы и игроки РПЛ, Первой лиги и пяти топ-лиг Европы. Соберите команду — и на поле выйдет именно она.
+          От Второй лиги до европейских финалов. Соберите команду, держите слово и войдите в историю клуба.
         </motion.p>
       </div>
       <div className="flex flex-col gap-2.5 max-w-[460px] w-full mx-auto pb-6">
@@ -77,6 +83,7 @@ function NewCareer({ onBack }: { onBack: () => void }) {
   const [team, setTeam] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [diff, setDiff] = useState<Difficulty>('real');
+  const [mode, setMode] = useState<Scenario>('classic');
   const [noFiring, setNoFiring] = useState(false);
   const [intlRussia, setIntlRussia] = useState(false);
   const info = useMemo(() => {
@@ -133,18 +140,24 @@ function NewCareer({ onBack }: { onBack: () => void }) {
         </div>
       </div>
       {sel && (
-        <motion.div initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="absolute inset-x-0 bottom-0 glass-strong rounded-t-[28px] px-4 pt-4 pb-safe border-b-0">
+        <motion.div initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="absolute inset-x-0 bottom-0 max-h-[90dvh] overflow-y-auto glass-strong rounded-t-[28px] px-4 pt-4 pb-safe border-b-0">
           <div className="max-w-[520px] mx-auto pb-4">
             <div className="font-display uppercase text-[20px] tracking-wide">{sel.ru}</div>
             <div className="text-[12.5px] text-muted mb-3">{LEAGUES[lg].name} · тренер {sel.coach.name} · стадион {sel.stadium}</div>
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ваше имя" maxLength={28} className="w-full h-11 rounded-2xl glass px-4 mb-2.5 outline-none placeholder:text-faint" />
+            <select className="legacy-mode" aria-label="Сценарий карьеры" value={mode} onChange={e=>setMode(e.target.value as Scenario)}>
+              <option value="classic">Классическая карьера</option>
+              <option value="crisis">Кризис · бюджет 0, доверие 35</option>
+              <option value="school">Академия 5 · ½ бюджета, цель U22</option>
+              <option value="investor">Инвестор · бюджет ×2, цель 12 голов</option>
+            </select>
             <Segmented value={diff} onChange={setDiff} options={[{ v: 'rookie', label: 'Новичок' }, { v: 'real', label: 'Реализм' }, { v: 'hard', label: 'Хардкор' }]} />
             <div className="text-[11.5px] text-muted mt-1.5 mb-2.5 px-1">Сложность меняет жадность клубов и агентов и терпение руководства. На шансы в матчах она не влияет никогда.</div>
             <div className="flex gap-2 mb-3">
               <Toggle on={noFiring} set={setNoFiring} label="Без увольнения" />
               <Toggle on={intlRussia} set={setIntlRussia} label="Россия в турнирах FIFA и UEFA" />
             </div>
-            <Button variant="primary" size="lg" full disabled={loading} onClick={() => start({ team: sel.id, gmName: name.trim() || 'Спортивный директор', settings: { difficulty: diff, noFiring, intlRussia } })}>
+            <Button variant="primary" size="lg" full disabled={loading} onClick={() => start({ scenario: mode, team: sel.id, gmName: name.trim() || 'Спортивный директор', settings: { difficulty: diff, noFiring, intlRussia } })}>
               {loading ? <Spinner /> : `Возглавить «${sel.ru}»`}
             </Button>
           </div>

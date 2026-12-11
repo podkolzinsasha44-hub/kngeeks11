@@ -1,3 +1,4 @@
+import { depart } from './legacy';
 // Transfer market: prices, bids, AI clubs buying and selling, free agents, loans.
 // AI clubs follow the same rules as the user: budgets, wage limits, foreign-player limits, windows.
 import { canRegister, interest, offerContract, signContract, startTalks, wageBill, wageFor, type TalkResult } from './contracts';
@@ -62,6 +63,7 @@ export function askingPrice(L: League, p: Player, buyer: Team): number {
 }
 
 export function record(L: League, p: Player, from: string | null, to: string, fee: number) {
+  if (from === L.user) depart(L, p);
   const user = to === L.user || from === L.user;
   const ratio = fee / Math.max(MIN_VALUE, p.val);
   const grade = to === L.user ? (ratio < 0.8 ? 'A' : ratio < 1.1 ? 'B' : ratio < 1.5 ? 'C' : 'D') : from === L.user ? (ratio > 1.4 ? 'A' : ratio > 1.05 ? 'B' : ratio > 0.8 ? 'C' : 'D') : undefined;
@@ -417,6 +419,7 @@ export function releasePlayer(L: League, p: Player) {
   const left = p.c ? Math.max(0, p.c.until - (L.season + 1)) + 0.5 : 0;
   const cost = roundMoney((p.c?.wage ?? 0) * left * 0.5);
   t.budget -= cost;
+  depart(L, p);
   p.team = null; p.c = null; p.st = 'FA'; p.listed = false; p.wantsOut = false;
   touchSquads();
   pushNews(L, { kind: 'sign', title: `«${t.ru}» расторгает контракт с игроком ${dispName(p)}`, team: t.id, players: [p.id] });

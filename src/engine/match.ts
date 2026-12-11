@@ -1,3 +1,4 @@
+import { finishBonus, intensity } from './style';
 // Match engine: a game is played minute by minute by the eleven players named in each line-up.
 // Chances, finishing, cards, injuries and substitutions all depend on the players on the pitch.
 // Constants are calibrated against real league totals (scripts/calibrate.ts).
@@ -37,6 +38,7 @@ export const K = {
 export const MEAN_XG = K.MIX.reduce((s, [w, x]) => s + w * x, 0);
 
 export interface MatchSide {
+  tempoPlan?: import('./types').Team['tempoPlan'];
   id: string;
   short: string;
   lineup: Lineup;
@@ -284,7 +286,7 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
 
   const attack = (att: Side, dfn: Side, minute: number, pushMul: number) => {
     const g = gap(att.str, dfn.str) / 10;
-    const vol = Math.exp(K.KS * g) * att.mul * pushMul;
+    const vol = Math.exp(K.KS * g) * att.mul * pushMul * intensity(att.in.tempoPlan, minute) * Math.sqrt(intensity(dfn.in.tempoPlan, minute));
     // Penalty
     if (next() < K.PEN * vol * styleShot) {
       const taker = att.on.find((x) => x.p.id === att.in.lineup.pen) ?? [...att.on].sort((a, b) => fin(b.p) - fin(a.p))[0];
@@ -309,7 +311,9 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
       r -= K.MIX[i][0];
       if (r <= 0) { xg = K.MIX[i][1]; kind = i; break; }
     }
-    const p = clamp(xg * styleFin * Math.exp(K.KF * (fin(shooter.p) * shooter.cond - 70) / 10 - K.KG * (dfn.str.gk - 70) / 10 + K.KQ * g), 0.005, 0.9);
+    const bonus = finishBonus(shooter.p, shooter.st.started, minute, att.goals === dfn.goals, xg);
+    const save = minute > 75 && dfn.on.some(x => x.slot === "GK" && x.p.pos === "G") ? 0.96 : 1;
+    const p = clamp(bonus * save * xg * styleFin * Math.exp(K.KF * (fin(shooter.p) * shooter.cond - 70) / 10 - K.KG * (dfn.str.gk - 70) / 10 + K.KQ * g), 0.005, 0.9);
     att.shots++; shooter.st.sh++; att.xg += p;
     momentum[Math.min(17, Math.floor((minute - 1) / 5))] += (att.home ? 1 : -1) * p;
     const scored = next() < p;
