@@ -15,7 +15,7 @@ import { SimSheet } from '../screens/SimOverlay';
 export function Sidebar({ badges }: { badges: Partial<Record<Tab, number>> }) {
   const L = useGame((s) => s.L)!;
   useGame((s) => s.ver);
-  const sim = useGame((s) => s.sim);
+  const sim = useGame((s) => !!s.sim);
   const simulate = useGame((s) => s.simulate);
   const stop = useGame((s) => s.stopSim);
   const tab = useNav((s) => s.tab);

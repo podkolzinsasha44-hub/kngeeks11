@@ -1,3 +1,4 @@
+import { Pulse } from '../components/Pulse';
 import { useEffect, useMemo, useState } from 'react';
 import { club, gameLabel } from '../../engine/ucl';
 import { motion } from 'motion/react';
@@ -81,6 +82,7 @@ function MatchReview({ params }: { params: Record<string, unknown> }) {
         {!live && box && <div className="px-3 pb-2"><Segmented value={tab} onChange={setTab} options={[{ v: 'events', label: 'События' }, { v: 'stats', label: 'Статистика' }, { v: 'players', label: 'Оценки' }]} /></div>}
       </header>
       <div className="relative scroll flex-1 px-4 pb-safe">
+        {box && (live || tab==='events') && <Pulse events={shown} home={g.h} minute={live?Math.min(minute,total):total}/>}
         {!box && (
           <Card className="mt-2">
             <Stat l="Удары" a={g.shH ?? 0} b={g.shA ?? 0} />
@@ -95,7 +97,7 @@ function MatchReview({ params }: { params: Record<string, unknown> }) {
               const home = e.team === g.h, neutral = !e.team;
               const big = e.type === 'goal' || e.type === 'pen';
               return (
-                <motion.div key={`${e.m}-${i}-${e.text}`} initial={live ? { opacity: 0, y: -8 } : false} animate={{ opacity: 1, y: 0 }} className={cx('flex items-center gap-2 rounded-2xl px-3 py-2 text-[14px]', neutral ? 'justify-center text-muted text-[12.5px]' : home ? 'glass mr-8' : 'glass ml-8 flex-row-reverse text-right', big && 'border-good/40')}>
+                <motion.div key={`${e.m}-${shown.length-i}-${e.text}`} initial={live ? { opacity: 0, y: -8 } : false} animate={{ opacity: 1, y: 0 }} className={cx('report-event flex items-center gap-2 rounded-2xl px-3 py-2 text-[14px]', neutral ? 'justify-center text-muted text-[12.5px]' : home ? 'glass mr-8' : 'glass ml-8 flex-row-reverse text-right', big && 'goal-row')}>
                   {!neutral && <span className="num text-[13px] text-muted w-8 shrink-0">{e.m}'</span>}
                   <span className="shrink-0">{ICON[e.type] ?? '•'}</span>
                   <span className={cx('min-w-0', big && 'font-semibold')}>{e.text}{e.score && big ? <span className="num ml-1.5 text-muted">{e.score[0]}:{e.score[1]}</span> : null}</span>

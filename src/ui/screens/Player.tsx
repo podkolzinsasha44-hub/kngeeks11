@@ -60,8 +60,12 @@ export function PlayerScreen({ params }: { params: Record<string, unknown> }) {
     >
       <div className="lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-10 lg:items-start">
         <div className="lg:sticky lg:top-2">
-          <div className="pt-2 pb-4">
+          <div className="profile-stage pt-2 pb-4">
             <PlayerCard p={p} L={L} width={desktop ? 320 : Math.min(300, window.innerWidth - 80)} />
+          </div>
+          <div className="fit-board">
+            {([['Готовность',p.fit],['Мораль',p.morale],['Форма',50+p.form*50]] as const).map(([label,v])=>
+              <div key={label}>{label}<b>{Math.round(v)}</b><Meter value={v} height={4} color={v>=75?'#78f3c4':v<40?'#ff9576':'#87d9ff'}/></div>)}
           </div>
           <Badges L={L} p={p} />
         </div>
@@ -107,7 +111,7 @@ function Facts({ L, p }: { L: League; p: Player }) {
   return (
     <div className="grid grid-cols-3 gap-2">
       {items.map(([k, v]) => (
-        <div key={k} className="glass rounded-2xl px-3 py-2 min-w-0">
+        <div key={k} className="fact glass rounded-2xl px-3 py-2 min-w-0">
           <div className="text-[10.5px] uppercase tracking-wider text-muted">{k}</div>
           <div className="num text-[17px] mt-0.5 truncate">{v}</div>
         </div>
@@ -133,7 +137,7 @@ function Actions({ L, p }: { L: League; p: Player }) {
   if (mine && !p.loan) {
     btns.push(
       <Button key="ext" variant="primary" onClick={() => { act(() => startTalks(L, p, L.user, 'extend')); push('negotiate', { id: p.id }); }}>
-        {yearsLeft(L, p) === 0 ? 'Продлить — истекает' : 'Продлить'}
+        {yearsLeft(L, p) === 0 ? 'Продлить сейчас' : 'Продлить'}
       </Button>,
       <Button key="list" onClick={() => { const off = !p.listed && !!saleBlock(p); toast(act(() => setListed(p, !p.listed)), off ? 'bad' : 'info'); }} icon={<Icon name="swap" size={16} />}>
         {p.listed ? 'Снять с трансфера' : 'На трансфер'}
@@ -153,7 +157,7 @@ function Actions({ L, p }: { L: League; p: Player }) {
   }
   if (!mine && p.st === 'ACT' && p.loan?.from !== L.user) {
     btns.push(L.negotiations[p.id]?.kind === 'transfer' && L.negotiations[p.id].status === 'open'
-      ? <Button key="talk" variant="good" onClick={() => push('negotiate', { id: p.id })}>Клубы договорились — к контракту</Button>
+      ? <Button key="talk" variant="good" onClick={() => push('negotiate', { id: p.id })}>К контракту</Button>
       : <Button key="bid" variant="primary" onClick={() => setBid(true)} icon={<Icon name="swap" size={16} />}>Предложение</Button>);
     // A swap: only with clubs of the game's leagues (not with guests from outside them).
     if (p.team && L.teams[p.team]) btns.push(<Button key="swapbtn" onClick={() => setSwap(true)}>Обмен</Button>);

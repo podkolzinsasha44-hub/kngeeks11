@@ -3,7 +3,7 @@ import { useGame, useL } from '../../store/game';
 import { dealFor, transferAdvice, type Chance, type Deal, type Pick } from '../../engine/advice';
 import { offerView, sellAdvice, type SellPick } from '../../engine/sale';
 import { useNav } from '../../store/nav';
-import { useCalm } from '../calm';
+import { useCalm, useReport } from '../calm';
 import { LEAGUES, LEAGUE_IDS, windowOpen } from '../../engine/leagues';
 import { foreignLeft, purchaseOf, respondOffer, saleBlock, setListed } from '../../engine/transfers';
 import { wageBill } from '../../engine/contracts';
@@ -64,7 +64,7 @@ function Search({ L, free }: { L: League; free: boolean }) {
   // On by default: only players who would join the club now, for the money it has.
   const [can, setCan] = useKeep('market.can', true);
   const ver = useGame((st) => st.ver);
-  const { list, deals } = useCalm(() => {
+  const { list, deals } = useReport('search', () => {
     const out: Player[] = [];
     const deals = new Map<number, Deal>();
     const s = q.trim().toLowerCase();
@@ -90,7 +90,11 @@ function Search({ L, free }: { L: League; free: boolean }) {
     }
     const by = { ovr: (p: Player) => -p.ovr, pot: (p: Player) => -p.pot, val: (p: Player) => -p.val, age: (p: Player) => playerAge(L, p) }[sort];
     return { list: out.sort((a, b) => by(a) - by(b) || b.ovr - a.ovr), deals };
-  }, [L, L.date, ver, me.budget], [pos, role, lgs, sort, q, afford, ageMin, ageMax, free, can]);
+  }, [L, L.date, ver, me.budget], [pos, role, lgs.join(','), sort, q, afford, ageMin, ageMax, free, can]);
+  const [paging, setPaging] = useKeep('market.paging', { key: '', page: 0 });
+  const key = JSON.stringify([pos,role,lgs,sort,q,afford,ageMin,ageMax,free,can]);
+  const pages = Math.ceil(list.length / 16);
+  const page = paging.key === key ? Math.max(0,Math.min(pages-1,paging.page)) : 0;
   // Only the search and the position stay on screen: the rest of the filters live in a sheet, so the
   // list starts in the upper half of the phone.
   const [sheet, setSheet] = useState(false);
@@ -166,7 +170,7 @@ function Search({ L, free }: { L: League; free: boolean }) {
       </Sheet>
       {list.length ? (
         <Card pad={false} className="mt-3 overflow-hidden">
-          {list.slice(0, 80).map((p) => {
+          {list.slice(page * 16, (page + 1) * 16).map((p) => {
             const d = can ? deals.get(p.id) : undefined;
             return <PlayerRow key={p.id} p={p} showClub right={d
               ? <span className="flex flex-col items-end mr-1 leading-tight"><span className="num text-[13px]">{d.fee ? money(d.fee) : 'бесплатно'}</span><span className="text-[11.5px] text-muted">{money(d.wage)}/год</span></span>
@@ -178,7 +182,14 @@ function Search({ L, free }: { L: League; free: boolean }) {
         : can
           ? <Empty icon="🔒" title="Сейчас подписать некого" text={`${!free && !windowOpen(L) ? 'Трансферное окно закрыто — переходы за деньги откроются 20 июня или 20 января. ' : ''}Бюджет на трансферы ${money(me.budget)}, свободно в зарплатном бюджете ${money(Math.max(0, me.wageBudget * 1.02 - wageBill(L, me.id)))} в год. Продайте кого-то или выключите фильтр «Можно подписать», чтобы увидеть всех.`} />
           : <Empty title="Никого не нашлось" text={q.trim() ? 'Измените фильтры. Своего игрока (например, из вашей академии) можно создать: «Состав» → «+ Игрок» вверху справа.' : 'Измените фильтры.'} />}
-      {list.length > 80 && <div className="text-center text-[12.5px] text-muted mt-3">Показаны первые 80. Уточните фильтры, чтобы увидеть остальных.</div>}
+      {pages > 1 && <div className="market-pages">
+        {[-1,1].map(step=><button key={step} disabled={page+step<0 || page+step>=pages}
+          aria-label={step<0?'Предыдущая страница':'Следующая страница'} className="glass press" onClick={e=>{
+            setPaging({key,page:page+step});
+            e.currentTarget.closest('main')?.scrollTo({top:0});
+          }}><Icon name="back" className={step>0?'rotate-180':''}/></button>)}
+        <span>{page+1} / {pages} · {list.length} игроков</span>
+      </div>}
     </>
   );
 }

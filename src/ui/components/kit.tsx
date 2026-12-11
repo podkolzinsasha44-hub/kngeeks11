@@ -113,7 +113,7 @@ export function Ovr({ v, size = 36, className }: { v: number; size?: number; cla
   const c = ovrColor(v);
   return (
     <div
-      className={cx('num flex items-center justify-center rounded-xl shrink-0 font-semibold', className)}
+      className={cx('grade num flex items-center justify-center rounded-xl shrink-0 font-semibold', className)}
       style={{ width: size, height: size, fontSize: size * 0.48, color: c, background: `linear-gradient(160deg, color-mix(in oklab, ${c} 26%, transparent), color-mix(in oklab, ${c} 7%, transparent))`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${c} 38%, transparent), inset 0 1px 0 rgba(255,255,255,.12), 0 4px 14px -6px color-mix(in oklab, ${c} 60%, transparent)`, textShadow: `0 0 12px color-mix(in oklab, ${c} 45%, transparent)` }}
     >
       {v}
@@ -123,7 +123,7 @@ export function Ovr({ v, size = 36, className }: { v: number; size?: number; cla
 
 export function Empty({ icon = '⚽', title, text, action }: { icon?: string; title: string; text?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center text-center py-12 px-6">
+    <div className="empty-panel flex flex-col items-center text-center py-12 px-6">
       <div className="text-4xl mb-3">{icon}</div>
       <div className="font-display text-[18px] uppercase tracking-wide">{title}</div>
       {text && <div className="text-muted text-[14px] mt-1.5 max-w-[280px]">{text}</div>}
@@ -135,7 +135,7 @@ export function Empty({ icon = '⚽', title, text, action }: { icon?: string; ti
 export function Pill({ children, color, className }: { children: ReactNode; color?: string; className?: string }) {
   return (
     <span
-      className={cx('inline-flex items-center gap-1 h-6 px-2 rounded-full text-[12px] font-medium whitespace-nowrap', className)}
+      className={cx('status-tag inline-flex items-center gap-1 h-6 px-2 rounded-full text-[12px] font-medium whitespace-nowrap', className)}
       style={{ color: color ?? 'var(--color-ink)', background: color ? `color-mix(in oklab, ${color} 16%, transparent)` : 'rgba(255,255,255,0.08)' }}
     >
       {children}
@@ -145,7 +145,7 @@ export function Pill({ children, color, className }: { children: ReactNode; colo
 
 export function Row({ children, onClick, className }: { children: ReactNode; onClick?: () => void; className?: string }) {
   return (
-    <div onClick={onClick} className={cx('flex items-center gap-3 px-4 min-h-[60px] py-2', onClick && 'press active:bg-white/5', className)}>
+    <div onClick={onClick} className={cx('detail-row flex items-center gap-3 px-4 min-h-[60px] py-2', onClick && 'press active:bg-white/5', className)}>
       {children}
     </div>
   );

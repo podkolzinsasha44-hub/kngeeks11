@@ -113,22 +113,22 @@ function NewCareer({ onBack }: { onBack: () => void }) {
       </header>
       <div className="scroll flex-1 px-4 lg:px-8">
         <div className="lg:max-w-[1180px] lg:mx-auto">
-        <div className="text-muted text-[14px] mb-3">Выберите лигу и клуб. Вы — спортивный директор: состав, трансферы, контракты и расстановка на матч — ваши решения.</div>
+        <div className="text-muted text-[14px] mb-3">Выберите лигу и клуб</div>
         <Chips value={lg} onChange={(v) => { setLg(v); setTeam(null); }} options={LEAGUE_IDS.map((id) => ({ v: id, label: LEAGUES[id].short }))} />
         <div className="flex flex-col gap-2 mt-3 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-3">
-          {teams.map((t, i) => {
+          {teams.map((t) => {
             const inf = info.get(t.id);
             const active = t.id === team;
             return (
-              <button key={t.id} onClick={() => setTeam(t.id)} className={cx('press glass rounded-2xl p-3 flex items-center gap-3 text-left border', active ? 'border-white/60' : 'border-transparent')} style={active ? { background: `linear-gradient(135deg, color-mix(in oklab, ${t.primary} 45%, transparent), rgba(255,255,255,0.03))` } : undefined}>
+              <button key={t.id} aria-pressed={active} onClick={() => setTeam(active?null:t.id)} className={cx('press glass rounded-2xl p-3 flex items-center gap-3 text-left border', active ? 'border-white/60' : 'border-transparent')} style={active ? { background: `linear-gradient(135deg, color-mix(in oklab, ${t.primary} 45%, transparent), rgba(255,255,255,0.03))` } : undefined}>
                 <TeamBadge team={t} size={44} />
                 <div className="flex-1 min-w-0">
                   <div className="font-display uppercase tracking-wide text-[17px] truncate">{t.ru}</div>
-                  <div className="text-[12.5px] text-muted truncate">{t.lg === 'U17' ? `${t.stadium.split(', ').pop()} · состав вписываете сами` : `сила состава ${inf ? inf.power.toFixed(0) : '—'} · ${inf?.n ?? 0} игроков · бюджет ${money(t.budget)}`}</div>
+                  <div className="text-[12.5px] text-muted truncate">{t.lg === 'U17' ? `${t.stadium.split(', ').pop()} · состав вписываете сами` : `${inf?.n ?? 0} игроков · ${money(t.budget)}`}</div>
                 </div>
-                <div className="text-right shrink-0">
-                  <div className="num text-[13px] text-muted">#{i + 1}</div>
-                  <div className="text-[11px] text-faint">в лиге</div>
+                <div className="team-power shrink-0">
+                  <div className="num">{inf?.power.toFixed(0)}</div>
+                  <div className="text-[11px] text-faint">сила</div>
                 </div>
               </button>
             );
@@ -140,6 +140,7 @@ function NewCareer({ onBack }: { onBack: () => void }) {
       {sel && (
         <motion.div initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="club-config absolute inset-x-0 bottom-0 max-h-[90dvh] overflow-y-auto glass-strong rounded-t-[28px] px-4 pt-4 pb-safe border-b-0">
           <div className="max-w-[520px] mx-auto pb-4">
+            <button aria-label="Закрыть выбор клуба" onClick={()=>setTeam(null)} className="press close-config"><Icon name="close"/></button>
             <div className="font-display uppercase text-[20px] tracking-wide">{sel.ru}</div>
             <div className="text-[12.5px] text-muted mb-3">{LEAGUES[lg].name} · тренер {sel.coach.name} · стадион {sel.stadium}</div>
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ваше имя" maxLength={28} className="w-full h-11 rounded-2xl glass px-4 mb-2.5 outline-none placeholder:text-faint" />

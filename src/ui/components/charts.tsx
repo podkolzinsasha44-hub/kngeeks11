@@ -32,9 +32,9 @@ export function Momentum({ bins, home, away }: { bins: number[]; home: string; a
           <div key={i} className="flex-1 h-full relative">
             <motion.div
               className="absolute left-0 right-0 rounded-sm"
-              style={{ background: b >= 0 ? 'var(--accent)' : '#8b98ae', top: b >= 0 ? `${50 - (b / max) * 50}%` : '50%' }}
-              initial={{ height: 0 }}
-              animate={{ height: `${(Math.abs(b) / max) * 50}%` }}
+              style={{ height: '50%', transformOrigin: b >= 0 ? 'bottom' : 'top', background: b >= 0 ? 'var(--signal)' : '#b29aff', top: b >= 0 ? '0%' : '50%' }}
+              initial={{ scaleY: 0 }}
+              animate={{ scaleY: Math.abs(b) / max }}
               transition={{ delay: i * 0.03 }}
             />
           </div>

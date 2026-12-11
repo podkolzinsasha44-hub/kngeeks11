@@ -35,7 +35,7 @@ export function NegotiateScreen({ params }: { params: Record<string, unknown> })
   };
   return (
     <Screen title="Переговоры" subtitle={kind}>
-      <Card className="mt-1 flex items-center gap-3">
+      <Card className="deal-hero mt-1 flex items-center gap-3">
         <PlayerPhoto L={L} p={p} size={56} />
         <div className="flex-1 min-w-0">
           <div className="font-display uppercase text-[19px] truncate">{dispName(p)}</div>
@@ -61,12 +61,16 @@ export function NegotiateScreen({ params }: { params: Record<string, unknown> })
           <SectionTitle>Ваше предложение</SectionTitle>
           <Card>
             <div className="text-center num text-[32px] leading-none">{money(wage)}<span className="text-[15px] text-muted"> / год</span></div>
-            <input type="range" min={Math.round((market * 0.3) / step) * step} max={max} step={step} value={wage} onChange={(e) => setWage(Number(e.target.value))} className="w-full mt-4 accent-[var(--accent)]" />
+            <div className="deal-compare">
+              <span>За {years} сез. <b>{money(wage*years)}</b></span>
+              <span>К запросу <b>{wage>=n.ask.wage?'+':'−'}{money(Math.abs(wage-n.ask.wage))}/год</b></span>
+            </div>
+            <input aria-label="Зарплата за год" type="range" min={Math.round((market * 0.3) / step) * step} max={max} step={step} value={wage} onChange={(e) => setWage(Number(e.target.value))} className="w-full mt-4 accent-[var(--accent)]" />
             <div className="flex gap-2 mt-2">
               <Button full size="sm" onClick={() => setWage(Math.max(0, wage - step))}>− {money(step)}</Button>
               <Button full size="sm" onClick={() => setWage(wage + step)}>+ {money(step)}</Button>
             </div>
-            <div className="flex items-center justify-between mt-4">
+            <div className="deal-years mt-4">
               <span className="text-[14px] text-muted">{n.kind === 'extend' ? `Сезонов после текущего (до лета ${L.season + 1 + years})` : 'Срок, лет'}</span>
               <div className="flex gap-1.5">
                 {[1, 2, 3, 4, 5].map((y) => <button key={y} onClick={() => setYears(y)} className={cx('press w-10 h-10 rounded-xl num text-[16px] border', years === y ? 'bg-white text-[#05070d] border-white' : 'glass')}>{y}</button>)}

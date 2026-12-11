@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Pulse } from '../components/Pulse';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { applyLive, startLive } from '../../engine/season';
 import { club, gameLabel } from '../../engine/ucl';
@@ -63,7 +64,8 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
   const opp = live.view(!home);
   const poss = live.possession();
   const setTactic = (t: Tactic) => { live.setTactic(home, t); setV((v) => v + 1); };
-  const events = [...live.events].reverse();
+  // The engine appends to one array. Keep the feed stable between events.
+  const events = useMemo(() => [...live.events].reverse(), [live, live.events.length]);
   return (
     <div className="match-room absolute inset-0 flex flex-col">
       <div className="absolute inset-0 opacity-70 pointer-events-none" style={{ background: `linear-gradient(100deg, color-mix(in oklab, ${H.primary} 45%, transparent), transparent 45%, transparent 55%, color-mix(in oklab, ${A.primary} 45%, transparent))` }} />
@@ -82,7 +84,7 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
           <div className="flex flex-col items-center gap-1 min-w-0"><TeamBadge team={A} size={48} /><div className="font-display uppercase text-[14px] truncate max-w-full">{A.ru}</div></div>
         </div>
         <div className="px-3 pb-2">
-          <div className="h-1.5 rounded-full bg-white/10 overflow-hidden"><div className="h-full accent-bg" style={{ width: `${(Math.min(live.minute, 90) / 90) * 100}%` }} /></div>
+          <Pulse events={live.events} home={g.h} minute={live.minute}/>
           <div className="grid grid-cols-4 gap-1 mt-2 text-center text-[11px] text-muted tnum">
             <div><div className="num text-[14px] text-ink">{Math.round(poss * 100)}–{100 - Math.round(poss * 100)}</div>владение</div>
             <div><div className="num text-[14px] text-ink">{(home ? me : opp).shots}–{(home ? opp : me).shots}</div>удары</div>
@@ -101,19 +103,7 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
             </div>
           </Card>
         )}
-        <div className="flex flex-col gap-1.5 mt-1">
-          {events.map((e, i) => {
-            const isHome = e.team === g.h, neutral = !e.team;
-            const big = e.type === 'goal' || e.type === 'pen';
-            return (
-              <motion.div key={`${e.m}-${events.length - i}-${e.text}`} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className={cx('flex items-center gap-2 rounded-2xl px-3 py-2 text-[14px]', neutral ? 'justify-center text-muted text-[12.5px]' : isHome ? 'glass mr-8' : 'glass ml-8 flex-row-reverse text-right', big && 'border-good/40')}>
-                {!neutral && <span className="num text-[13px] text-muted w-8 shrink-0">{e.m}'</span>}
-                <span className="shrink-0">{EVENT_ICON[e.type] ?? '•'}</span>
-                <span className={cx('min-w-0', big && 'font-semibold')}>{e.text}{e.score && big ? <span className="num ml-1.5 text-muted">{e.score[0]}:{e.score[1]}</span> : null}</span>
-              </motion.div>
-            );
-          })}
-        </div>
+        <EventFeed events={events} home={g.h}/>
         <div className="h-6" />
       </div>
 
@@ -176,3 +166,21 @@ function SubSheet({ live, home, onClose, onDone }: { live: LiveMatch; home: bool
     </Sheet>
   );
 }
+
+const EventFeed = memo(function EventFeed({events,home}:{events:GameEvent[];home:string}) {
+  return (
+        <div className="flex flex-col gap-1.5 mt-1">
+          {events.map((e, i) => {
+            const isHome = e.team === home, neutral = !e.team;
+            const big = e.type === 'goal' || e.type === 'pen';
+            return (
+              <motion.div key={`${e.m}-${events.length - i}-${e.text}`} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className={cx('report-event flex items-center gap-2 rounded-2xl px-3 py-2 text-[14px]', neutral ? 'justify-center text-muted text-[12.5px]' : isHome ? 'glass mr-8' : 'glass ml-8 flex-row-reverse text-right', big && 'goal-row')}>
+                {!neutral && <span className="num text-[13px] text-muted w-8 shrink-0">{e.m}'</span>}
+                <span className="shrink-0">{EVENT_ICON[e.type] ?? '•'}</span>
+                <span className={cx('min-w-0', big && 'font-semibold')}>{e.text}{e.score && big ? <span className="num ml-1.5 text-muted">{e.score[0]}:{e.score[1]}</span> : null}</span>
+              </motion.div>
+            );
+          })}
+        </div>
+  );
+});

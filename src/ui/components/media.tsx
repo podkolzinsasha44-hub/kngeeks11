@@ -169,7 +169,7 @@ export function PlayerRow({ p, right, sub, onClick, showClub, dense }: { p: Play
   const L = useGame.getState().L!;
   const push = useNav((s) => s.push);
   return (
-    <div onClick={onClick ?? (() => push('player', { id: p.id }))} className={cx('press flex items-center gap-3 px-3 active:bg-white/5 rounded-2xl', dense ? 'min-h-[56px] py-1.5' : 'min-h-[64px] py-2')}>
+    <div onClick={onClick ?? (() => push('player', { id: p.id }))} className={cx('player-line press flex items-center gap-3 px-3 active:bg-white/5 rounded-2xl', dense ? 'min-h-[56px] py-1.5' : 'min-h-[64px] py-2')}>
       <PlayerPhoto L={L} p={p} size={dense ? 40 : 46} />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5 min-w-0">

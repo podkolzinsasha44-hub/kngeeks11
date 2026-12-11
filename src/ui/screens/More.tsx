@@ -1,3 +1,4 @@
+import { Brief, Finder } from '../components/Desk';
 import { INCIDENTS } from '../../engine/leagues';
 import { INTENSITY, trainingOf } from '../../engine/club';
 import type { Incidents } from '../../engine/types';
@@ -42,7 +43,8 @@ export function MoreScreen() {
   const push = useNav((s) => s.push);
   const quit = useGame((s) => s.quit);
   return (
-    <Screen title="Ещё" large subtitle={`${L.gm.name} · ${L.teams[L.user].ru}`}>
+    <Screen title="Ещё" right={<Finder/>}>
+      <Brief kind="more"/>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-3">
         {TILES.map((t, i) => {
           const badge = t.badge?.(L) ?? 0;
@@ -86,10 +88,11 @@ export function InboxScreen({ params }: { params: Record<string, unknown> }) {
   };
   return (
     <Screen title="Входящие" right={<button className="text-[13px] accent-text px-3 h-11" onClick={() => act(() => L.inbox.forEach((m) => (m.read = true)))}>Прочитать все</button>}>
+      <Brief kind="inbox"/>
       {L.inbox.length ? (
         <Card pad={false} className="mt-1 overflow-hidden">
           {L.inbox.map((m) => (
-            <div key={m.id} onClick={() => setOpen(m)} className="press px-4 py-3 border-b border-white/5 last:border-0 flex gap-3">
+            <div key={m.id} onClick={() => setOpen(m)} className="mail-row press px-4 py-3 border-b border-white/5 last:border-0 flex gap-3">
               <span className={cx('mt-1.5 w-2 h-2 rounded-full shrink-0', m.read ? 'bg-transparent' : 'bg-[var(--accent)]')} />
               <div className="min-w-0">
                 <div className="text-[12px] text-muted">{m.from} · {dateShort(m.date)}</div>
@@ -123,8 +126,8 @@ export function NewsScreen() {
     <Screen title="Новости" headerExtra={<div className="px-4 pb-2"><Segmented value={f} onChange={setF} options={[{ v: 'all', label: 'Все' }, { v: 'main', label: 'Главное' }, { v: 'transfer', label: 'Трансферы' }]} /></div>}>
       <div className="flex flex-col gap-2 mt-1">
         {list.map((n) => (
-          <div key={n.id} onClick={() => (n.players?.[0] ? push('player', { id: n.players[0] }) : n.team ? push('team', { id: n.team }) : undefined)} className={cx('glass rounded-2xl px-3.5 py-2.5 flex gap-3', (n.players?.length || n.team) && 'press', n.important && 'border-gold/30')}>
-            <span className="text-[20px]">{NEWS_ICON[n.kind] ?? '•'}</span>
+          <div key={n.id} onClick={() => (n.players?.[0] ? push('player', { id: n.players[0] }) : n.team ? push('team', { id: n.team }) : undefined)} className={cx('headline glass rounded-2xl px-3.5 py-2.5 flex gap-3', (n.players?.length || n.team) && 'press', n.important && 'border-gold/30')}>
+            <span className="headline-icon">{NEWS_ICON[n.kind] ?? '•'}</span>
             <div className="min-w-0 flex-1">
               {n.author && <div className="text-[12px] text-muted">{n.author} <span className="text-faint">{n.handle}</span></div>}
               <div className="text-[14.5px] leading-snug">{n.title}</div>
@@ -147,6 +150,7 @@ export function FinanceScreen() {
   const [w1, w2] = transferWindows(L.season);
   return (
     <Screen title="Финансы">
+      <Brief kind="finance"/>
       <div className="grid grid-cols-2 gap-2 mt-1">
         <Card className="!p-3"><div className="text-[11px] uppercase tracking-wider text-muted">На трансферы</div><div className="num text-[24px]">{money(t.budget)}</div><div className="text-[11.5px] text-muted">потрачено {money(L.seasonLog.spent)} · получено {money(L.seasonLog.earned)}</div></Card>
         <Card className="!p-3"><div className="text-[11px] uppercase tracking-wider text-muted">Зарплаты в год</div><div className="num text-[24px]">{money(bill)}</div><Meter value={bill} max={t.wageBudget} className="mt-1.5" color={bill > t.wageBudget ? '#ff5a5f' : undefined} /><div className="text-[11.5px] text-muted mt-1">лимит {money(t.wageBudget)}</div></Card>
@@ -218,6 +222,7 @@ export function HistoryScreen() {
   const t = L.teams[L.user];
   return (
     <Screen title="История">
+      <Brief kind="history"/>
       <SectionTitle className="!mt-2">Трофеи клуба (за время карьеры)</SectionTitle>
       {t.trophies.length ? <div className="flex gap-1.5 flex-wrap">{t.trophies.map((x, i) => <Pill key={i} color="#e8c26a">🏆 {x}</Pill>)}</div> : <div className="text-muted text-[14px]">Пока пусто. Всё впереди.</div>}
       <SectionTitle>Сезоны</SectionTitle>
@@ -270,9 +275,9 @@ export function CareerScreen() {
   };
   return (
     <Screen title="Карьера">
+      <Brief kind="career"/>
       <Card className="mt-1">
-        <div className="font-display uppercase text-[20px]">{L.gm.name}</div>
-        <div className="text-[13.5px] text-muted">Сезонов: {L.gm.seasons} · чемпионств: {L.gm.titles} · в клубе с {seasonLabel(L.gm.hiredSeason)}</div>
+        <div className="text-[13.5px] text-muted">В клубе с {seasonLabel(L.gm.hiredSeason)}</div>
         <div className="flex justify-between text-[13px] mt-3 mb-1"><span className="text-muted">Репутация</span><span className="num">{L.gm.rep}/100</span></div>
         <Meter value={L.gm.rep} />
       </Card>
@@ -455,7 +460,7 @@ export function CelebrationModal({ params }: { params: Record<string, unknown> }
 const isOn = (s: League['settings'], k: keyof League['settings']) => (k === 'autoRenew' || k === 'anyoneJoins' ? s[k] !== false : !!s[k]);
 
 function Switch({ on }: { on: boolean }) {
-  return <div className={cx('w-[48px] h-[30px] rounded-full relative transition-colors shrink-0', on ? 'accent-bg' : 'bg-white/15')}><span className={cx('absolute top-[3px] w-6 h-6 rounded-full bg-white transition-all', on ? 'left-[21px]' : 'left-[3px]')} /></div>;
+  return <div className={cx('toggle-knob w-[48px] h-[30px] rounded-full relative transition-colors shrink-0', on ? 'accent-bg' : 'bg-white/15')}><span className={cx('absolute top-[3px] w-6 h-6 rounded-full bg-white transition-all', on ? 'left-[21px]' : 'left-[3px]')} /></div>;
 }
 
 export const VERDICT_COLOR: Record<Verdict, string> = { extend: '#3ddc97', haggle: '#ffb547', sell: '#7fd3ff', release: '#8b98ae' };

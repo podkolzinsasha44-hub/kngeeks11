@@ -16,7 +16,7 @@ export function SimOverlay() {
   return (
     <AnimatePresence>
       {sim && (
-        <motion.div className="fixed dock-x z-50 px-3" style={{ bottom: 'calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 10px)' }} initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}>
+        <motion.div className="fixed dock-x z-50 px-3 sim-progress" style={{ bottom: 'calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 10px)' }} initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}>
           <div className="glass-strong rounded-3xl p-3 pl-4 flex items-center gap-3 max-w-[560px] mx-auto shadow-2xl">
             <Spinner size={22} />
             <div className="flex-1 min-w-0">
@@ -69,7 +69,7 @@ export function SimSheet({ open, onClose }: { open: boolean; onClose: () => void
 export function SimDock() {
   const L = useGame((s) => s.L)!;
   useGame((s) => s.ver);
-  const sim = useGame((s) => s.sim);
+  const sim = useGame((s) => !!s.sim);
   const simulate = useGame((s) => s.simulate);
   const [open, setOpen] = useState(false);
   const ng = nextUserGame(L);

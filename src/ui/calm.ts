@@ -19,3 +19,23 @@ export function useCalm<T>(fn: (quick: boolean) => T, deps: readonly unknown[], 
   if (!c || !same(c.live, live) || (!running && (c.quick || !same(c.deps, deps)))) ref.current = { v: fn(running), deps, live, quick: running };
   return ref.current!.v;
 }
+
+// Retain the last full result of each expensive report when switching screens.
+// Never cache a partial simulation or share a result between careers.
+type Entry = { version: number; inputs: readonly unknown[]; value: unknown };
+const reports = new WeakMap<object, Map<string, Entry>>();
+export function useReport<T>(slot: string, fn: (quick: boolean) => T, deps: readonly unknown[], live: readonly unknown[] = []) {
+  const league = useGame(s => s.L)!;
+  const version = useGame(s => s.ver);
+  return useCalm(quick => {
+    if (quick) return fn(true);
+    let cache = reports.get(league);
+    if (!cache) { cache = new Map(); reports.set(league, cache); }
+    const inputs = [...deps, ...live];
+    const hit = cache.get(slot);
+    if (hit && hit.version === version && same(hit.inputs,inputs)) return hit.value as T;
+    const value = fn(false);
+    cache.set(slot,{version, inputs, value});
+    return value;
+  }, [league,version,...deps],live);
+}

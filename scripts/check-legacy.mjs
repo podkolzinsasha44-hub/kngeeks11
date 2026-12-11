@@ -34,5 +34,12 @@ await page.locator('.glass-dock').getByRole('button',{name:'Офис'}).click();
 await click('Смотреть матч');
 await page.locator('.match-room').waitFor({timeout:30000});
 await shot('watch');
+await click('×10');
+await page.getByText('перерыв',{exact:true}).waitFor();
+await shot('interval');
+await click('Играть');
+await page.getByText('матч окончен',{exact:true}).waitFor();
+await click('Статистика');
+await shot('fulltime');
 } catch(e){console.log(e.message,(await page.locator('body').innerText()).slice(0,480));process.exitCode=1}
 finally{await browser.close()}

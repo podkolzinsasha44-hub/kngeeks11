@@ -1,3 +1,4 @@
+import { Brief } from '../components/Desk';
 import { useGame, useL } from '../../store/game';
 import { useNav } from '../../store/nav';
 import { BUILD_DAYS, FACILITY, FOCUS, INTENSITY, MAX_LEVEL, facility, startUpgrade, trainingOf, upgradeBlock, upgradeCost } from '../../engine/club';
@@ -27,6 +28,7 @@ export function ClubScreen() {
   const loans = loanedOut(L);
   return (
     <Screen title="Клуб" subtitle={`${t.ru} · бюджет ${money(t.budget)}`}>
+      <Brief kind="club"/>
       <div className="lg:grid lg:grid-cols-2 lg:gap-8 lg:items-start">
       <div className="min-w-0">
       <SectionTitle className="!mt-2">Тренировки</SectionTitle>

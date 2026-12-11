@@ -180,10 +180,10 @@ export const useGame = create<GameState>((set, get) => ({
       if (mode === 'window' && !L.windows.some(([a, b]) => L.date >= a && L.date <= b)) break;
       if (mode === 'date' && target && L.date >= target) break;
       if (sim.days > 400) break;
-      if (performance.now() - budgetStart > 34) {
-        // Showing the progress re-renders the screen: a few times a second is enough, the rest of the time goes to the days.
+      if (performance.now() - budgetStart > 13) {
+        // Only the progress overlay needs intermediate days. Refresh the full career once at the end.
         if (performance.now() - shown > 150) {
-          set({ sim: { ...sim }, ver: get().ver + 1 });
+          set({ sim: { ...sim } });
           shown = performance.now();
         }
         await new Promise((r) => setTimeout(r, 0));

@@ -4,6 +4,7 @@ import '@fontsource-variable/inter';
 import '@fontsource-variable/oswald';
 import './index.css';
 import './liquid.css';
+import './detail.css';
 import { Effects } from './ui/effects';
 import App from './App';
 import { registerSW } from 'virtual:pwa-register';

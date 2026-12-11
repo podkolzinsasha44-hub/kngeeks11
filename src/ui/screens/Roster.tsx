@@ -1,3 +1,4 @@
+import { Brief } from '../components/Desk';
 import { motion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import { useGame, useL } from '../../store/game';
@@ -33,7 +34,7 @@ export function Roster({ params }: { params: Record<string, unknown> }) {
     : <button onClick={() => setCreate(true)} className="press h-11 px-3 rounded-full glass text-[14px] font-medium">+ Игрок</button>;
   return (
     <Screen title="Состав" right={edit} subtitle={t.lg === 'U17' ? `${sq.length} игроков` : `${sq.length} игроков · зарплаты ${money(wageBill(L, t.id))} в год`} headerExtra={<div className="px-4 pb-2"><Segmented value={tab} onChange={setTab} options={[{ v: 'pitch', label: 'Поле' }, { v: 'list', label: 'Список и контракты' }]} /></div>}>
-      {tab === 'list' ? <SquadList L={L} t={t} sq={sq} /> : <PitchEditor L={L} t={t} sq={sq} />}
+      {tab === 'list' ? <><Brief kind="roster"/><SquadList L={L} t={t} sq={sq} /></> : <PitchEditor L={L} t={t} sq={sq} />}
       {create && <NewPlayerSheet onClose={() => setCreate(false)} />}
     </Screen>
   );

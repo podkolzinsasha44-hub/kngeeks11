@@ -1,3 +1,4 @@
+import { Finder, Schedule } from '../components/Desk';
 import { Director } from './Director';
 import { motion } from 'motion/react';
 import { club, gameLabel, UCL, uclOrder, uclStage } from '../../engine/ucl';
@@ -26,7 +27,7 @@ import { keepFor } from '../keep';
 import { surname } from '../components/PlayerCard';
 import { PlayerPhoto } from '../components/media';
 import { MedicalCard } from '../components/Medical';
-import { useCalm } from '../calm';
+import { useReport } from '../calm';
 
 export function Office() {
   const L = useL();
@@ -40,8 +41,8 @@ export function Office() {
   const opp = ng ? club(L, ng.h === L.user ? ng.a : ng.h) : null;
   // The odds come from the match engine itself, played with the two elevens as they stand now.
   // During a simulation they follow only the next opponent, with fewer runs, and are played in full once it stops.
-  const odds = useCalm((quick) => (ng ? gameOdds(L, ng.h, ng.a, ng.comp, quick ? 100 : 400) : null), [xiKey, opp?.lineup.xi.join(','), L.date], [ng?.id]);
-  const so = useCalm(() => (L.comps[t.lg].phase !== 'done' ? seasonOdds(L, t.lg, 250)[t.id] : null), [L.date, xiKey, t.lg]);
+  const odds = useReport('fixture', (quick) => (ng ? gameOdds(L, ng.h, ng.a, ng.comp, quick ? 100 : 400) : null), [xiKey, opp?.lineup.xi.join(','), L.date], [ng?.id]);
+  const so = useReport('season', () => (L.comps[t.lg].phase !== 'done' ? seasonOdds(L, t.lg, 250)[t.id] : null), [L.date, xiKey, t.lg]);
   const home = ng?.h === L.user;
   const unread = unreadCount(L);
   const recent = teamGames(L, L.user).filter((g) => g.played).sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, 5);
@@ -54,10 +55,10 @@ export function Office() {
       title="Офис"
       subtitle={`${L.gm.name} · ${dateLong(L.date)}`}
       right={
-        <button onClick={() => push('inbox')} className="press relative w-11 h-11 flex items-center justify-center rounded-full glass" aria-label="Входящие">
+        <><Finder/><button onClick={() => push('inbox')} className="press relative w-11 h-11 flex items-center justify-center rounded-full glass" aria-label="Входящие">
           <Icon name="mail" size={21} />
           {!!unread && <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-bad text-white text-[11px] font-semibold flex items-center justify-center">{unread}</span>}
-        </button>
+        </button></>
       }
     >
       <div className="lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-8 lg:items-start">
@@ -121,6 +122,7 @@ export function Office() {
         </div>
       )}
 
+      <Schedule />
       <BestLineupButton />
       <AdviceCard />
       <MedicalCard L={L} />
@@ -281,7 +283,7 @@ function AdviceCard() {
   const L = useL();
   const ver = useGame((s) => s.ver);
   const go = useNav((s) => s.go);
-  const adv = useCalm(() => transferAdvice(L, 3), [L, ver]);
+  const adv = useReport('staff', () => transferAdvice(L, 3), [L, ver]);
   const top = (adv.windowOpen ? adv.now[0] : adv.free[0]) ?? adv.free[0] ?? adv.now[0];
   if (!top) return null;
   const out = top.replaces != null ? L.players[top.replaces] : null;
