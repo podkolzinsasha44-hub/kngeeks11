@@ -25,12 +25,15 @@ export function LeagueScreen({ params }: { params: Record<string, unknown> }) {
   const [lg, setLg] = useKeep<LeagueId | typeof UCL>('league.lg', (params.lg as LeagueId) ?? L.teams[L.user].lg);
   const [tab, setTab] = useKeep<TabId>('league.tab', (params.tab as TabId) ?? 'table');
   const [uclTab, setUclTab] = useKeep<UclTab>('ucl.tab', () => uclDefaultTab(L));
-  const chips = <Chips value={lg} onChange={setLg} options={[{ v: UCL, label: '⭐ ЛЧ' }, ...LEAGUE_IDS.map((id) => ({ v: id, label: LEAGUES[id].short }))]} />;
+  const picker=<select className="competition" aria-label="Турнир" value={lg} onChange={e=>setLg(e.target.value as typeof lg)}>
+    <option value={UCL}>Лига чемпионов</option>
+    {LEAGUE_IDS.map(id=><option key={id} value={id}>{LEAGUES[id].short}</option>)}
+  </select>;
   if (lg === UCL) {
     const holder = L.ucl?.holder ? club(L, L.ucl.holder) : null;
     return (
       <Screen title="Лига чемпионов" subtitle={`Сезон ${seasonLabel(L.ucl?.season ?? L.season)}${L.ucl?.champion ? ` · победитель: ${club(L, L.ucl.champion).ru}` : holder ? ` · обладатель: ${holder.ru}` : ''}`}
-        headerExtra={<div className="px-4 pb-2 flex flex-col gap-2">{chips}{L.ucl && <Segmented value={uclTab} onChange={setUclTab} options={UCL_TABS} />}</div>}>
+        headerExtra={<div className="leagueToolbar">{picker}{L.ucl && <Segmented value={uclTab} onChange={setUclTab} options={UCL_TABS} />}</div>}>
         <UclView L={L} tab={uclTab} />
       </Screen>
     );
@@ -38,9 +41,9 @@ export function LeagueScreen({ params }: { params: Record<string, unknown> }) {
   const russian = LEAGUES[lg].country === 'RUS';
   return (
     <Screen title={LEAGUES[lg].name} subtitle={`Сезон ${seasonLabel(L.season)}${L.comps[lg].champion && L.teams[L.comps[lg].champion] ? ` · чемпион: ${L.teams[L.comps[lg].champion].ru}` : ''}`}
-      headerExtra={<div className="px-4 pb-2 flex flex-col gap-2">{chips}<Segmented value={tab} onChange={setTab} options={[{ v: 'table', label: 'Таблица' }, { v: 'games', label: 'Матчи' }, { v: 'players', label: 'Игроки' }, { v: 'cup', label: 'Кубок' }]} /></div>}>
+      headerExtra={<div className="leagueToolbar">{picker}<Segmented value={tab} onChange={setTab} options={[{ v: 'table', label: 'Таблица' }, { v: 'games', label: 'Матчи' }, { v: 'players', label: 'Игроки' }, { v: 'cup', label: 'Кубок' }]} /></div>}>
       {tab === 'table' && <Table L={L} lg={lg} />}
-      {tab === 'games' && <Games L={L} lg={lg} />}
+      {tab === 'games' && <Games key={lg} L={L} lg={lg} />}
       {tab === 'players' && <Leaders L={L} lg={lg} />}
       {tab === 'cup' && (russian ? <CupView L={L} /> : <Empty icon="🏆" title="Кубок России" text="В игре разыгрывается Кубок России. Национальные кубки других стран не моделируются." />)}
     </Screen>
@@ -57,11 +60,12 @@ function Table({ L, lg }: { L: League; lg: LeagueId }) {
   const zone = (i: number) => (i < up ? '#e8c26a' : i < up + upPO ? '#3ddc97' : i >= n - cfg.relegate && cfg.relegate ? '#ff5a5f' : i >= n - cfg.relegate - cfg.playoff && cfg.playoff ? '#ffb547' : 'transparent');
   return (
     <>
-      <Card pad={false} className="mt-1 overflow-hidden">
+      <div className="rankGrid" style={{'--rank-count':Math.ceil(table.length/2)} as import('react').CSSProperties}>
+      {[0,1].map(part=><div key={part} className="rankHalf">
         <div className="standing-row grid grid-cols-[26px_1fr_26px_26px_26px_26px_38px_34px] gap-x-1 items-center px-3 py-2 text-[10.5px] uppercase tracking-wider text-muted border-b border-white/5">
           <span>#</span><span>Клуб</span><span className="text-center">И</span><span className="text-center">В</span><span className="text-center">Н</span><span className="text-center">П</span><span className="text-center">Мячи</span><span className="text-right">О</span>
         </div>
-        {table.map((t, i) => (
+        {table.slice(part*Math.ceil(table.length/2),(part+1)*Math.ceil(table.length/2)).map((t, j) => {const i=j+part*Math.ceil(table.length/2);return (
           <div key={t.id} onClick={() => push('team', { id: t.id })} className={cx('press standing-row grid grid-cols-[26px_1fr_26px_26px_26px_26px_38px_34px] gap-x-1 items-center px-3 min-h-[46px] border-b border-white/5 last:border-0 tnum text-[14px]', t.id === L.user && 'my-standing')}>
             <span className="num text-[14px] pl-1.5 border-l-[3px]" style={{ borderColor: zone(i) }}>{i + 1}</span>
             <span className="flex items-center gap-2 min-w-0"><TeamBadge team={t} size={24} /><span className={cx('truncate', t.id === L.user && 'font-semibold')}>{t.ru}</span></span>
@@ -69,8 +73,9 @@ function Table({ L, lg }: { L: League; lg: LeagueId }) {
             <span className="text-center text-muted text-[12.5px]">{t.rec.gf}:{t.rec.ga}</span>
             <span className="text-right num text-[16px]">{t.rec.pts}</span>
           </div>
-        ))}
-      </Card>
+        );})}
+      </div>)}
+      </div>
       <div className="flex gap-3 flex-wrap text-[11.5px] text-muted mt-2.5 px-1">
         <span><i className="inline-block w-2 h-2 rounded-full mr-1" style={{ background: '#e8c26a' }} />{cfg.up ? `выход ${LEAGUES[cfg.up].into}` : 'чемпион'}</span>
         {upPO > 0 && <span><i className="inline-block w-2 h-2 rounded-full mr-1" style={{ background: '#3ddc97' }} />{cfg.up ? 'переходные матчи за выход' : `топ-${cfg.top}`}</span>}
@@ -118,16 +123,16 @@ function Games({ L, lg }: { L: League; lg: LeagueId }) {
   const rounds = Math.max(1, ...games.map((g) => Number(g.rd) || 1));
   const cur = Math.min(rounds, Math.max(1, ...games.filter((g) => g.played).map((g) => Number(g.rd))) + (games.some((g) => !g.played) ? 0 : 0));
   const next = games.find((g) => !g.played);
-  const [rd, setRd] = useKeep('league.rd', Number(next?.rd ?? cur));
+  const [rd, setRd] = useKeep('league.rd.'+lg, Number(next?.rd ?? cur));
   const list = games.filter((g) => Number(g.rd) === rd).sort((a, b) => (a.day < b.day ? -1 : 1));
   return (
     <>
       <div className="flex items-center justify-between mt-1 mb-2">
         <button className="press w-11 h-11 glass rounded-xl" onClick={() => setRd(Math.max(1, rd - 1))}>‹</button>
-        <div className="font-display uppercase tracking-wide text-[17px]">{rd}-й тур</div>
+        <select className="competition" aria-label="Тур" value={rd} onChange={e=>setRd(+e.target.value)}>{Array.from({length:rounds},(_,i)=><option key={i} value={i+1}>{i+1}-й тур</option>)}</select>
         <button className="press w-11 h-11 glass rounded-xl" onClick={() => setRd(Math.min(rounds, rd + 1))}>›</button>
       </div>
-      <Card pad={false} className="overflow-hidden">{list.map((g) => <GameRow key={g.id} L={L} g={g} />)}</Card>
+      <Card pad={false} className="roundList overflow-hidden">{list.map((g) => <GameRow key={g.id} L={L} g={g} />)}</Card>
     </>
   );
 }
@@ -161,14 +166,14 @@ function CupView({ L }: { L: League }) {
         return (
           <div key={r}>
             <SectionTitle right={<span className="text-[12px] text-muted">{dateShort(cup.rounds[r].day)}</span>}>{cup.rounds[r].name}</SectionTitle>
-            <Card pad={false} className="overflow-hidden">{ties.map((t) => { const g = games.get(t.games[0]); return g ? <GameRow key={t.id} L={L} g={g} /> : null; })}</Card>
+            <Card pad={false} className="roundList overflow-hidden">{ties.map((t) => { const g = games.get(t.games[0]); return g ? <GameRow key={t.id} L={L} g={g} /> : null; })}</Card>
           </div>
         );
       })}
       {po && (
         <>
           <SectionTitle>Переходные матчи</SectionTitle>
-          <Card pad={false} className="overflow-hidden">{po.ties.flatMap((t) => t.games).map((id) => { const g = games.get(id); return g ? <GameRow key={id} L={L} g={g} /> : null; })}</Card>
+          <Card pad={false} className="roundList overflow-hidden">{po.ties.flatMap((t) => t.games).map((id) => { const g = games.get(id); return g ? <GameRow key={id} L={L} g={g} /> : null; })}</Card>
         </>
       )}
       <div className="text-[11.5px] text-faint mt-2 px-1">Формат — модель настоящего: клубы Второй лиги и слабейшие клубы Первой лиги начинают в августе, остальные клубы Первой лиги вступают во 2-м раунде, клубы РПЛ — в 1/16 финала. Один матч на выбывание, дома играет клуб из лиги ниже.</div>

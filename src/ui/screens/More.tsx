@@ -35,7 +35,7 @@ const TILES: { route: string; icon: string; title: string; sub: (L: League) => s
   { route: 'intl', icon: 'intl', title: 'Сборные', sub: (L) => L.intl.current?.name ?? 'ЧМ и Евро' },
   { route: 'career', icon: 'office', title: 'Карьера', sub: (L) => `Доверие ${L.owner.trust}/100` },
   { route: 'history', icon: 'history', title: 'История', sub: (L) => `${L.history.length} сез.` },
-  { route: 'settings', icon: 'sliders', title: 'Настройки', sub: () => 'Код комнаты для игры на ПК и планшете, сохранения, режимы' },
+  { route: 'settings', icon: 'sliders', title: 'Настройки', sub: () => 'Сохранения и режимы' },
 ];
 
 export function MoreScreen() {
@@ -45,12 +45,12 @@ export function MoreScreen() {
   return (
     <Screen title="Ещё" right={<Finder/>}>
       <Brief kind="more"/>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-3">
+      <div className="moreTiles grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-3">
         {TILES.map((t, i) => {
           const badge = t.badge?.(L) ?? 0;
           return (
             <motion.button
-              key={t.route}
+              key={t.route} data-route={t.route}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.025 }}
@@ -66,9 +66,9 @@ export function MoreScreen() {
         })}
       </div>
       <Button full className="mt-4 lg:w-auto lg:px-8" onClick={quit}>Выйти в главное меню</Button>
-      <p className="text-[11.5px] text-faint mt-5 leading-snug">
+      <details className="credits"><summary>Об игре и источниках</summary><p>
         Фан-проект, не связан с РПЛ, РФС, FIFA, UEFA и клубами; некоммерческий. Составы клубов — сентябрь 2026 (Википедия, CC BY-SA). Биографии, оценки стоимости и статистика — открытый набор transfermarkt-datasets (CC0). Фотографии игроков загружаются с Transfermarkt. Зарплаты — модель. Все игроки на старте реальные; вымышлены только воспитанники академий следующих сезонов.
-      </p>
+      </p></details>
     </Screen>
   );
 }
@@ -147,10 +147,12 @@ export function FinanceScreen() {
   const sq = squad(L, t.id).filter((p) => p.c).sort((a, b) => (b.c!.wage ?? 0) - (a.c!.wage ?? 0));
   const bill = wageBill(L, t.id);
   const lim = foreignLimit(L, t.lg);
+  const [view,setView]=useKeep<'budget'|'renew'|'pay'>('finance.view','budget');
   const [w1, w2] = transferWindows(L.season);
   return (
-    <Screen title="Финансы">
-      <Brief kind="finance"/>
+    <Screen title="Финансы" headerExtra={<div className="px-4 pb-2"><Segmented value={view} onChange={setView} options={[{v:'budget',label:'Бюджет'},{v:'renew',label:'Продления'},{v:'pay',label:'Зарплаты'}]}/></div>}>
+      {view==='budget'&&<>
+      <Brief kind="finance"/><div className="financePanels"><div>
       <div className="grid grid-cols-2 gap-2 mt-1">
         <Card className="!p-3"><div className="text-[11px] uppercase tracking-wider text-muted">На трансферы</div><div className="num text-[24px]">{money(t.budget)}</div><div className="text-[11.5px] text-muted">потрачено {money(L.seasonLog.spent)} · получено {money(L.seasonLog.earned)}</div></Card>
         <Card className="!p-3"><div className="text-[11px] uppercase tracking-wider text-muted">Зарплаты в год</div><div className="num text-[24px]">{money(bill)}</div><Meter value={bill} max={t.wageBudget} className="mt-1.5" color={bill > t.wageBudget ? '#ff5a5f' : undefined} /><div className="text-[11.5px] text-muted mt-1">лимит {money(t.wageBudget)}</div></Card>
@@ -161,10 +163,12 @@ export function FinanceScreen() {
         {lim && lim[0] > 0 && <div>Легионеры: {sq.filter((p) => isForeign(p, t.country)).length} из {lim[0]} в заявке, на поле не больше {lim[1]}. Граждане России, Беларуси, Казахстана, Армении и Киргизии легионерами не считаются.</div>}
         <div className="text-muted mt-1">Бюджет на следующий сезон зависит от места в таблице и репутации клуба. Деньги от продаж остаются в клубе.</div>
       </Card>
-      <WageRaise />
-      <Renewals L={L} />
+      </div><div><WageRaise /></div></div>
+      </>}
+      {view==='renew'&&<Renewals L={L} />}
+      {view==='pay'&&<>
       <SectionTitle>Зарплатная ведомость</SectionTitle>
-      <Card pad={false} className="overflow-hidden">{sq.map((p) => <PlayerRow key={p.id} dense p={p} right={<span className="num text-[13px] mr-1 text-right leading-tight">{money(p.c!.wage)}<br /><span className="text-[10.5px] text-muted">до {p.c!.until}</span></span>} />)}</Card>
+      <Card pad={false} className="overflow-hidden">{sq.map((p) => <PlayerRow key={p.id} dense p={p} right={<span className="num text-[13px] mr-1 text-right leading-tight">{money(p.c!.wage)}<br /><span className="text-[10.5px] text-muted">до {p.c!.until}</span></span>} />)}</Card></>}
     </Screen>
   );
 }
@@ -315,8 +319,10 @@ export function SettingsScreen() {
       <Switch on={isOn(s, k)} />
     </Row>
   );
+  const [page,choose]=useKeep<'look'|'game'|'rules'|'save'>('settings.page','look')
   return (
-    <Screen title="Настройки">
+    <Screen title="Настройки" headerExtra={<div className="px-4 pb-2"><Segmented value={page} onChange={choose} options={[{v:'look',label:'Вид и связь'},{v:'game',label:'Игра'},{v:'rules',label:'Правила'},{v:'save',label:'Файлы'}]}/></div>}>
+      <div hidden={page!=='look'}>
       <SectionTitle>Оформление</SectionTitle>
       <Card pad={false}>
         <button role="switch" aria-checked={lite} className="press flex items-center gap-3 p-4 text-left w-full" onClick={toggle}>
@@ -325,8 +331,9 @@ export function SettingsScreen() {
         </button>
       </Card>
       <RoomSettings />
+      </div><div hidden={page!=='game'}>
       <SectionTitle>Игра</SectionTitle>
-      <Card pad={false} className="overflow-hidden">
+      <Card pad={false} className="settingRows overflow-hidden">
         <T k="watchGames" label="Показывать матч после игры" sub="Матч-центр с живым повтором открывается сам" /><Divider />
         <T k="autoRenew" label="Автопродление выгодных контрактов" sub="Штаб сам продлевает нужных игроков на рыночных условиях и пишет почему" /><Divider />
         <T k="stopOnUserGames" label="Останавливаться после каждого матча" /><Divider />
@@ -347,19 +354,21 @@ export function SettingsScreen() {
           <Switch on={!!s.ageless} />
         </Row>
       </Card>
+      </div><div hidden={page!=='rules'}>
       <SectionTitle>Травмы и карточки</SectionTitle>
       <Segmented value={s.incidents ?? 'less'} onChange={(v) => act(() => { s.incidents = v; })} options={(Object.keys(INCIDENTS) as Incidents[]).map((v) => ({ v, label: INCIDENTS[v].label }))} />
       <div className="text-[12px] text-muted mt-1.5 px-1">{INCIDENTS[s.incidents ?? 'less'].sub}. Действует на все матчи всех клубов одинаково — и на ваш, и на соперников.</div>
       <SectionTitle>Сложность</SectionTitle>
       <Segmented value={s.difficulty} onChange={(v) => act(() => { s.difficulty = v; })} options={[{ v: 'rookie', label: 'Новичок' }, { v: 'real', label: 'Реализм' }, { v: 'hard', label: 'Хардкор' }]} />
       <div className="text-[12px] text-muted mt-1.5 px-1">Меняет цены и аппетиты на рынке и терпение руководства. Матчевый движок от сложности не зависит.</div>
+      </div><div hidden={page!=='save'}>
       <SectionTitle>Сохранение</SectionTitle>
       <div className="flex gap-2">
         <Button full onClick={async () => { await save(); toast('Сохранено', 'good'); }}>Сохранить</Button>
         <Button full onClick={() => exportFile(L)}>Экспорт в файл</Button>
       </div>
       <div className="text-[12px] text-muted mt-2 px-1">Игра сохраняется автоматически в памяти устройства. Экспорт в файл — страховка на случай очистки данных браузера.</div>
-      <ScreenInfo />
+      <ScreenInfo /></div>
     </Screen>
   );
 }
@@ -408,6 +417,7 @@ export function IntlScreen() {
   const L = useL();
   const T = L.intl.current ?? L.intl.prev;
   const [tab, setTab] = useKeep<'t' | 'rank'>('intl.tab', T ? 't' : 'rank');
+  const [group,changeGroup]=useKeep('intl.rankGroup','0');
   const year = Number(L.date.slice(0, 4));
   const nextYear = [2028, 2030, 2032, 2034, 2036, 2038].find((y) => y > year || (y === year && L.date < `${y}-06-01`)) ?? year + 2;
   return (
@@ -422,14 +432,15 @@ export function IntlScreen() {
           <Empty icon="🌍" title="Турнир ещё не начался" text="Заявки объявят в конце мая турнирного года." />
         </>
       ))}
-      {tab === 'rank' && (
-        <Card pad={false} className="mt-1 overflow-hidden">
-          {L.intl.ranking.slice(0, 60).map((c, i) => (
+      {tab === 'rank' && (<>
+        <Segmented value={group} onChange={changeGroup} options={Array.from({length:Math.ceil(Math.min(60,L.intl.ranking.length)/15)},(_,i)=>({v:String(i),label:(15*i+1)+'–'+Math.min(15*(i+1),L.intl.ranking.length)}))}/>
+        <Card pad={false} className="nations mt-1 overflow-hidden">
+          {L.intl.ranking.slice(+group*15,+group*15+15).map((c, i) => (
             <div key={c} className="flex items-center gap-3 px-3 min-h-[42px] border-b border-white/5 last:border-0 text-[14.5px]">
-              <span className="num text-muted w-6">{i + 1}</span><Flag code={c} size={16} /><span className="flex-1 truncate">{nationName(c)}</span><span className="num">{nationPower(L, c).toFixed(1)}</span>
+              <span className="num text-muted w-6">{+group*15+i + 1}</span><Flag code={c} size={16} /><span className="flex-1 truncate">{nationName(c)}</span><span className="num">{nationPower(L, c).toFixed(1)}</span>
             </div>
           ))}
-        </Card>
+        </Card></>
       )}
     </Screen>
   );

@@ -1,0 +1,208 @@
+/* Reserve the glass highlight for navigation. Content panels use opaque fills. */
+.route-surface,.match-room,.arena27,.gameplay,.legacy-launch,.club-picker{
+  --film:#142441;--edge:none;--depth:none;--lens:#203556;--aqua:#92e7fd;
+}
+.route-surface :is(.sheet-card,.glass,.brief,.glass-tile,.director,.club-cover,.match-rim,.segment,.profile-stage),
+.legacy-launch .glass,.club-picker .glass{
+  box-shadow:none;border:0;border-radius:14px;background:#132340;
+}
+.route-surface .sheet-card .glass,.route-surface button.glass,.route-surface .segment,.legacy-launch button.glass{background:#203554}
+.route-surface .segment,.match-room .segment{background:#081528;box-shadow:none;padding:3px;border-radius:12px}
+.route-surface .segment-lens,.match-room .segment-lens{background:#294b70;border:0;box-shadow:none;border-radius:9px}
+.route-surface .glass-head{background:#0b172b;border:0;box-shadow:none}
+.route-surface .title-grad{background:none;color:#f6f9ff;-webkit-text-fill-color:currentColor}
+.route-surface .brief:before,.moreTiles .glass-tile:after{display:none}
+.route-surface .brief{background:#11223a;border-left:3px solid var(--tint)}
+.route-surface .glass-strong:not(.glass-dock),.club-picker .club-config,.match-room .glass-strong{background:#12223c;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border:0}
+.route-surface .clubHub .fixture{background-color:#10213a;border-radius:18px}
+.clubHub button,.clubHub select[aria-label]{background:#192d49;border:0;box-shadow:none;border-radius:12px}
+.clubHub .kickOff button,.arena27 button.lime,.match-room .takeControl{color:#061626;background:#99ecff;box-shadow:none}
+.clubHub .secondary button{background:transparent}
+.arena27 header,.arena27 footer,.arena27 aside,.arena27 article{background:#101f36;box-shadow:none;border:0;border-radius:12px}
+.arena27 :is(header,article,footer) :is(button,a,select){border-radius:11px;box-shadow:none}
+.arena27 .turf{border-radius:14px}
+.leagueToolbar{display:flex;align-items:center;gap:8px;padding:0 10px 7px}
+.leagueToolbar .segment{flex:1;min-width:0}
+.competition{min-height:39px;background:#1f3656;color:#bef3ff;border-radius:10px;font-size:14px;font-weight:650;padding:0 10px;max-width:100%}
+.rankGrid{background:#0f2038;border-radius:12px;overflow:hidden;font-variant-numeric:tabular-nums}
+.rankHalf{min-width:0}
+.rankHalf .standing-row{grid-template-columns:23px minmax(0,1fr) repeat(4,21px) 40px 24px;gap:2px;padding:0 8px;min-height:40px}
+.rankHalf .standing-row:first-child{min-height:26px;background:#192f4c;letter-spacing:0}
+.rankHalf .standing-row.my-standing{background:#16415d;box-shadow:none}
+.rankHalf .standing-row>span:nth-child(2){gap:5px}
+.rankHalf .standing-row>span:first-child{padding-left:3px}
+.rankHalf .standing-row>span:nth-child(2)>:first-child{width:20px;height:20px;flex-shrink:0;object-fit:contain}
+.credits{color:#aabed5;font-size:12px;margin:10px 0}
+.credits summary{cursor:pointer;line-height:32px}
+.route-surface .moreTiles .glass-tile{min-height:84px;padding:10px 12px;display:grid;align-content:center;gap:3px;border-radius:14px;background:#172b48}
+.moreTiles .glass-tile .font-display{padding:0;margin:0;font-size:15px}
+.moreTiles .glass-tile .tile-symbol{width:26px;height:26px;box-shadow:none;background:none;border:0;justify-content:start}
+.moreTiles .glass-tile .text-muted{font-size:11.5px}
+.moreTiles .glass-tile:nth-child(3n){background:#192947}
+.moreTiles .glass-tile:active{background:#274766}
+.route-surface .filterChips{flex-wrap:wrap;overflow:visible;gap:5px;margin:0;padding:0}
+.route-surface .filterChips button{height:34px;padding:0 10px;font-size:13px;border-radius:10px}
+.route-surface .filterChips button:after{inset:0}
+.route-surface .segment{flex-wrap:wrap;overflow:visible}
+.route-surface .segment button{font-size:13px}
+@media(orientation:portrait){
+ .leagueToolbar{flex-wrap:wrap;gap:5px}
+ .leagueToolbar .competition{width:100%}
+ .rankHalf:nth-child(2) .standing-row:first-child{display:none}
+ [data-screen=league] .glass-head:has(.leagueToolbar)>div:first-child{height:43px}
+ [data-screen=league] .glass-head .title-grad{font-size:16px}
+ [data-screen=more] .brief{padding:10px 14px}
+ [data-screen=more] .brief b{font-size:18px}
+ [data-screen=market] .segment button{min-width:20%;height:34px;min-height:34px}
+}
+@media(orientation:landscape){
+ .rankGrid,.clubPanels,.financePanels,.roundList,.route-surface .sheet-card:has(>.player-line):not(.marketGrid *){
+   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-items:start
+ }
+ .rankGrid{background:none;gap:8px;align-items:stretch}
+ .rankHalf{border-radius:12px;overflow:hidden;background:#0e1e35}
+ .roundList>div{min-height:42px}
+ .route-surface .stagger,.route-surface .glass-head>div{max-width:1220px}
+}
+@media(orientation:landscape) and (max-width:1023px){
+ .route-surface .glass-head{margin-bottom:5px;padding:0}
+ .route-surface .glass-head>div:first-child{height:43px;padding-inline:5px}
+ .route-surface .glass-head .title-grad{font-size:17px}
+ .route-surface .glass-head>div:nth-child(2)>div{padding:2px 6px}
+ .route-surface .glass-head:has(.segment):not(:has(.leagueToolbar)){display:grid;grid-template-columns:minmax(0,33%) minmax(0,1fr);align-items:center}
+ .route-surface .glass-head:has(.segment)>div{min-width:0}
+ .route-surface .glass-head .segment button{font-size:12px;min-height:34px;height:34px;padding:0 5px}
+ .route-surface .glass-head .segment{gap:1px}
+ .route-surface .glass-head:has(.leagueToolbar)>div:first-child:not(:has(button)){display:none}
+ .route-surface .glass-head:has(.leagueToolbar):has(button[aria-label=Назад]){display:flex}
+ .route-surface .glass-head:has(.leagueToolbar) button[aria-label=Назад]{flex-shrink:0}
+ .leagueToolbar .competition{width:32%;min-width:135px}
+ .rankHalf .standing-row:not(:first-child){min-height:clamp(28px,calc((100dvh - 85px - env(safe-area-inset-bottom)) / var(--rank-count)),42px);font-size:12.5px}
+ .rankHalf .standing-row span.num{font-size:13px}
+ .rankHalf .standing-row>span:nth-child(2)>:first-child{width:18px;height:18px}
+ .rankHalf .standing-row{grid-template-columns:19px minmax(0,1fr) repeat(4,18px) 37px 21px;gap:2px;padding-inline:5px}
+ .route-surface main.scroll{padding-inline:9px}
+ .route-surface .tailSpace{height:calc(8px + env(safe-area-inset-bottom))}
+ .route-surface main:has(.fixed) .tailSpace,[data-screen=office] .tailSpace{height:calc(78px + env(safe-area-inset-bottom))}
+ .route-surface .section-heading{margin:10px 0 5px}
+ .route-surface .section-heading h3{font-size:13px;letter-spacing:0}
+ .route-surface .sheet-card.p-4,.route-surface .sheet-card>.p-4{padding:10px 12px}
+ .route-surface .player-line{padding:4px 8px;min-height:47px;gap:7px}
+ .route-surface .player-line>:first-child{max-width:36px;max-height:36px}
+ .route-surface .player-line .truncate{font-size:13px}
+ .route-surface .player-line .text-muted{font-size:11.5px}
+ .marketGrid{grid-template-columns:minmax(244px,36%) minmax(0,1fr);gap:10px}
+ .marketGrid .sheet-card.mt-3{margin-top:4px}
+ .marketGrid .filterChips button{font-size:12px;padding:0 7px}
+ .route-surface .brief{padding:5px 10px;margin:0 0 6px;border-radius:9px}
+ .route-surface .brief>div:first-child{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+ .route-surface .brief b{font-size:15px}
+ .route-surface .brief span{font-size:12px}
+ .route-surface .brief>:last-child{width:28px;height:28px;object-fit:contain}
+ .moreTiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+ .route-surface .moreTiles .glass-tile{min-height:clamp(72px,calc((100dvh - 175px - env(safe-area-inset-bottom))/2),115px);padding:6px 10px;gap:0}
+ .moreTiles .glass-tile .tile-symbol svg{width:21px}
+ .moreTiles .glass-tile .text-muted{font-size:11px}
+ [data-screen=more] .stagger>button{margin-top:6px;width:auto;padding-inline:16px;height:40px;min-height:40px}
+ .credits{display:inline-block;margin:5px 12px}
+ .credits[open]{display:block}
+ .route-surface .mail-row{padding:8px}
+ .route-surface .clubHub{grid-template-rows:auto minmax(205px,1fr);gap:6px}
+ .clubHub aside{gap:4px}
+ .clubHub aside>*{min-height:39px}
+ .clubHub aside div{min-height:25px}
+}
+@media(orientation:landscape) and (max-width:760px){
+ .rankHalf .standing-row{grid-template-columns:18px minmax(0,1fr) repeat(4,16px) 34px 18px;gap:1px;padding-inline:3px}
+ .rankHalf .standing-row>span:nth-child(2){gap:2px}
+ .rankHalf .standing-row>span:nth-child(2)>:first-child{display:none}
+ .rankHalf .standing-row:not(:first-child){font-size:11.5px}
+ .route-surface[data-screen=market] .glass-head:has(.segment){display:block}
+ .route-surface .moreTiles .glass-tile{padding:4px 7px}
+ .moreTiles .glass-tile .font-display{font-size:13px}
+}
+
+
+/* Broadcast graphics stay solid against turf and crowd. */
+.gameplay .playHUD{background:none;border:0;box-shadow:none;padding:0;display:grid;justify-items:start;gap:3px}
+.matchBug{display:flex;align-items:stretch;color:#f5fbff;font-weight:750;border-radius:9px;overflow:hidden;background:#081428;font-size:clamp(12px,1.7vw,16px)}
+.matchBug>*{padding:7px 10px;display:grid;place-items:center}
+.matchBug span{border-left:5px solid}
+.matchBug span:nth-child(3){border:0;border-right:5px solid}
+.matchBug b{background:#aef7e0;color:#041529}
+.matchBug time{background:#173258;color:#d4edff;font-size:.88em}
+.onBall{border-radius:6px;padding:5px 8px;background:#0a1a31;color:#d6e8fa;font-size:11.5px}
+.gameplay .playOptions button,.gameplay strong,.gameplay .padKeys button,.gameplay .joystick{border:0;box-shadow:none;background:#0c1b33;color:#fff;border-radius:11px}
+.gameplay .padKeys button,.gameplay .joystick{border-radius:50%;background:#0b1c32de;outline:1px solid #fff4}
+.gameplay .joystick{background:#08152866}
+.gameplay .padKeys button:nth-child(2){background:#9df4ce;color:#062031}
+.gameplay .padKeys button:nth-child(3){background:#83d6ff;color:#061a30}
+.gameplay .playOptions button:active,.gameplay .padKeys button:active{background:#36659a}
+.match-room>header,.match-room .scoreboard,.match-room .score-glass,.match-room .glass,.match-room button,.tv .tv-top button,.tv .tv-top .bug{
+ background:#101f36;box-shadow:none;border:0;border-radius:10px;backdrop-filter:none;-webkit-backdrop-filter:none
+}
+.match-room>header{border-radius:0}
+.match-room .scoreboard>div:first-child,.match-room .scoreboard>div:last-child{border-radius:5px;background:#1a304a;border-inline-start:5px solid var(--home)}
+.match-room .scoreboard>div:last-child{border-inline-start:0;border-inline-end:5px solid var(--away)}
+.match-room .score-glass{background:#aaf6de;color:#062537;text-shadow:none}
+.match-room .segment button{background:transparent}
+.match-room .moment-jump button,.match-room .takeControl{color:#08172e;background:#94edd8}
+@media(max-width:680px){.matchBug>*{padding:6px}.matchBug{font-size:11px}.onBall{font-size:10px}}
+
+@media(orientation:landscape){
+ .route-surface .nations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
+ .route-surface .nations>div{padding-inline:6px;gap:6px;min-height:clamp(34px,10dvh,52px);font-size:13px}
+ .settingRows,.stagger>div:has(>.headline){display:grid;grid-template-columns:1fr 1fr;gap:5px}
+ .settingRows>.h-px{display:none}
+ .settingRows>div:not(.h-px){padding:8px;min-height:40px;border-bottom:1px solid #ffffff0f}
+ .settingRows>div>div>div:first-child{font-size:13px}
+ .settingRows>div>div>div:nth-child(2){font-size:11.5px}
+ .arena27 article{gap:4px;padding-block:4px}
+ .arena27 article:has(button+button){display:grid;grid-template-columns:1fr 1fr;align-content:center;justify-content:normal}
+ .arena27 article:has(button+button)>:not(button){grid-column:1/-1}
+ .arena27 article:has(button+button) button{font-size:12px;padding:0 4px;min-width:0;white-space:normal}
+ .arena27 article .portrait27{max-height:46px;max-width:46px;justify-self:center}
+ .marketGrid .market-pages{margin:4px 0}
+ .marketGrid .market-pages button{width:42px;height:40px}
+ .marketGrid .market-search input{padding:0 8px;font-size:16px}
+ .marketGrid .market-search button{padding-inline:8px;font-size:13px}
+}
+@media(orientation:portrait){
+ .rankHalf .standing-row{min-height:clamp(33px,calc((100dvh - 258px - env(safe-area-inset-bottom)) / (var(--rank-count) * 2)),41px)}
+ .arena27:after,.gameplay:after{display:none}
+ .gameplay .playOptions{top:max(86px,calc(env(safe-area-inset-top) + 77px));right:8px}
+ .gameplay .playHUD{max-width:90%;left:10px}
+ .gameplay canvas.playRadar{width:86px;bottom:calc(145px + env(safe-area-inset-bottom))}
+ .arena27{grid-template-rows:auto minmax(0,1fr) 56px}
+ .arena27 header{flex-wrap:wrap;justify-content:center;gap:3px}
+ .arena27 header>:is(span,b,div){display:none}
+ .arena27 header :is(button,a,select){min-height:40px;font-size:12px;padding:0 6px}
+ .arena27 section{grid-template-columns:40% 60%;grid-template-rows:minmax(255px,1fr) min(29dvh,210px)}
+ .arena27 section .turf{grid-row:1;grid-column:1/-1}
+ .arena27 .pitchSlot{height:min(14cqw,calc(93cqh / var(--rows)))}
+ .arena27 section :is(aside,article){gap:4px;padding:5px}
+ .arena27 section :is(.portrait27,aside svg){display:none}
+ .arena27 section article button{min-height:34px}
+}
+@media(orientation:landscape) and (max-width:680px){
+ .arena27 article:has(button+button) button{font-size:10px;overflow-wrap:anywhere;line-height:1.1}
+ .route-surface .nations{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .route-surface .clubPanels,.route-surface .financePanels{grid-template-columns:1fr}
+ .route-surface .marketGrid{grid-template-columns:185px minmax(0,1fr)}
+ .marketGrid .market-search{flex-wrap:wrap}
+ .marketGrid .market-search input{flex-basis:100%}
+}
+
+.arena27 footer .benchStep{padding:0;width:36px;font-size:23px;background:#1f3651}
+.arena27 footer>div button{border-radius:11px;background:#1d314f;border:none}
+.advicePick{display:flex;flex-wrap:wrap;gap:6px;margin-block:5px}
+.advicePick select{flex:auto}
+@media(orientation:landscape) and (min-width:660px){
+ .adviceGrid{display:grid;grid-template-columns:38% minmax(0,1fr);gap:12px}
+ .adviceGrid>div:first-child{position:sticky;top:2px;align-self:start}
+}
+@media(max-width:600px){
+ .arena27 footer>button:first-child{max-width:92px;font-size:11px;padding:3px}
+ .arena27 footer .benchStep{width:30px}
+ .arena27 header :is(a,select,button){padding-inline:6px}
+}

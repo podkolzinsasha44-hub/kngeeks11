@@ -6,6 +6,13 @@ import { useGame } from '../../store/game';
 import { cx } from './kit';
 import { RouteKey, saveScroll, scrollOf } from '../keep';
 
+const horizontal = window.matchMedia('(orientation: landscape)');
+function trackRotation(cb:()=>void){
+  horizontal.addEventListener('change',cb);
+  return ()=>horizontal.removeEventListener('change',cb);
+}
+export const useLandscape=()=>useSyncExternalStore(trackRotation,()=>horizontal.matches,()=>false);
+
 const DESKTOP = '(min-width: 1024px)';
 const subscribeDesktop = (cb: () => void) => {
   const m = window.matchMedia(DESKTOP);
@@ -91,7 +98,7 @@ export function Screen({
         if (t.clientX - s.x > 70 && Math.abs(t.clientY - s.y) < 60) (onBack ?? pop)();
       }}
     >
-      <header className={cx('glass-head pt-safe z-20 shrink-0', scrolled ? 'head-scrolled' : 'border-b border-transparent')}>
+      <header onChangeCapture={()=>mainRef.current?.scrollTo(0,0)} onClickCapture={e=>{if((e.target as Element).closest('.segment button'))mainRef.current?.scrollTo(0,0)}} className={cx('glass-head pt-safe z-20 shrink-0', scrolled ? 'head-scrolled' : 'border-b border-transparent')}>
         <div className="flex items-center gap-2 h-12 px-2 lg:h-16 lg:px-6 w-full md:max-w-[736px] md:mx-auto lg:max-w-[1240px]">
           {showBack ? (
             <button onClick={onBack ?? pop} className="press w-11 h-11 -ml-0.5 flex items-center justify-center rounded-full text-ink" aria-label="Назад">
@@ -118,7 +125,7 @@ export function Screen({
         )}
         {children}
         </div>
-        <div className="h-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+96px)] lg:h-12" />
+        <div className="tailSpace h-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+96px)] lg:h-12" />
       </main>
     </div>
   );

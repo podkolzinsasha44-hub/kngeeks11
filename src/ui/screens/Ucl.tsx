@@ -51,14 +51,15 @@ function Table({ L }: { L: League }) {
   return (
     <>
       {mine >= 0 && <MyPath L={L} place={mine + 1} />}
-      <Card pad={false} className={cx(mine >= 0 ? 'mt-3' : 'mt-1', 'overflow-hidden')}>
-        <div className="grid grid-cols-[26px_1fr_24px_24px_24px_24px_40px_32px] gap-x-1 items-center px-3 py-2 text-[10.5px] uppercase tracking-wider text-muted border-b border-white/5">
+      <div className="rankGrid" style={{'--rank-count':Math.ceil(order.length/2)} as import('react').CSSProperties}>
+      {[0,1].map(part=><div key={part} className="rankHalf">
+        <div className="standing-row grid grid-cols-[26px_1fr_24px_24px_24px_24px_40px_32px] gap-x-1 items-center px-3 py-2 text-[10.5px] uppercase tracking-wider text-muted border-b border-white/5">
           <span>#</span><span>Клуб</span><span className="text-center">И</span><span className="text-center">В</span><span className="text-center">Н</span><span className="text-center">П</span><span className="text-center">Мячи</span><span className="text-right">О</span>
         </div>
-        {order.map((id, i) => {
+        {order.slice(part*Math.ceil(order.length/2),(part+1)*Math.ceil(order.length/2)).map((id, j) => {const i=j+part*Math.ceil(order.length/2);
           const t = club(L, id), r = u.table[id];
           return (
-            <div key={id} onClick={() => push('team', { id })} className={cx('press grid grid-cols-[26px_1fr_24px_24px_24px_24px_40px_32px] gap-x-1 items-center px-3 min-h-[46px] border-b border-white/5 last:border-0 tnum text-[14px]', id === L.user && 'bg-white/[0.07]', (i === 7 || i === 23) && 'border-b-white/20')}>
+            <div key={id} onClick={() => push('team', { id })} className={cx('press standing-row grid grid-cols-[26px_1fr_24px_24px_24px_24px_40px_32px] gap-x-1 items-center px-3 min-h-[46px] border-b border-white/5 last:border-0 tnum text-[14px]', id === L.user && 'bg-white/[0.07]', (i === 7 || i === 23) && 'border-b-white/20')}>
               <span className="num text-[14px] pl-1.5 border-l-[3px]" style={{ borderColor: ZONE(i) }}>{i + 1}</span>
               <span className="flex items-center gap-2 min-w-0"><TeamBadge team={t} size={24} /><span className={cx('truncate', id === L.user && 'font-semibold')}>{t.ru}</span></span>
               <span className="text-center text-muted">{r.gp}</span><span className="text-center">{r.w}</span><span className="text-center">{r.d}</span><span className="text-center">{r.l}</span>
@@ -67,7 +68,8 @@ function Table({ L }: { L: League }) {
             </div>
           );
         })}
-      </Card>
+      </div>)}
+      </div>
       <div className="flex gap-3 flex-wrap text-[11.5px] text-muted mt-2.5 px-1">
         <span><i className="inline-block w-2 h-2 rounded-full mr-1" style={{ background: '#3ddc97' }} />1/8 финала</span>
         <span><i className="inline-block w-2 h-2 rounded-full mr-1" style={{ background: '#7fd3ff' }} />стыковые матчи</span>

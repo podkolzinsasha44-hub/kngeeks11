@@ -7,6 +7,7 @@ import './liquid.css';
 import './detail.css';
 import './arena/arena.css';
 import './arena/career.css';
+import './compact.css';
 import { Effects } from './ui/effects';
 import App from './App';
 import {Squad} from './arena/Squad';

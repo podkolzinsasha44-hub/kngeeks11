@@ -70,7 +70,7 @@ export function Segmented<T extends string>({ value, options, onChange, classNam
 
 export function Chips<T extends string>({ value, options, onChange }: { value: T; options: { v: T; label: ReactNode }[]; onChange: (v: T) => void }) {
   return (
-    <div className="hscroll flex gap-2 -mx-4 px-4 py-1 -my-1">
+    <div className="filterChips hscroll flex gap-2 -mx-4 px-4 py-1 -my-1">
       {options.map((o) => (
         <button
           key={o.v}

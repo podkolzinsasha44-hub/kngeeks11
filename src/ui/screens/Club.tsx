@@ -29,7 +29,7 @@ export function ClubScreen() {
   return (
     <Screen title="Клуб" subtitle={`${t.ru} · бюджет ${money(t.budget)}`}>
       <Brief kind="club"/>
-      <div className="lg:grid lg:grid-cols-2 lg:gap-8 lg:items-start">
+      <div className="clubPanels lg:grid lg:grid-cols-2 lg:gap-8 lg:items-start">
       <div className="min-w-0">
       <SectionTitle className="!mt-2">Тренировки</SectionTitle>
       <Segmented<Intensity> value={tr.int} onChange={(v) => set({ int: v })} options={(Object.keys(INTENSITY) as Intensity[]).map((v) => ({ v, label: INTENSITY[v].label }))} />

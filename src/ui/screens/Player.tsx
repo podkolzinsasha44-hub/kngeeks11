@@ -20,7 +20,7 @@ import { avgRating, career } from '../../engine/stats';
 import type { KeeperAttrs, League, OutfieldAttrs, Player } from '../../engine/types';
 import { fullName } from '../../engine/util';
 import { Button, Card, cx, Meter, Pill, SectionTitle, Segmented } from '../components/kit';
-import { Icon, Screen, Sheet, useDesktop } from '../components/shell';
+import { Icon, Screen, Sheet, useLandscape, useDesktop } from '../components/shell';
 import { Flag, TeamBadge } from '../components/media';
 import { PlayerCard } from '../components/PlayerCard';
 import { Sparkline } from '../components/charts';
@@ -41,7 +41,7 @@ export function PlayerScreen({ params }: { params: Record<string, unknown> }) {
   const act = useGame((s) => s.act);
   const p = L.players[Number(params.id)];
   const [tab, setTab] = useKeep<Tab>('player.tab', 'info');
-  const desktop = useDesktop();
+  const desktop = useDesktop(),landscape=useLandscape();
   if (!p) return <Screen title="Игрок"><div className="text-muted mt-6">Игрок не найден.</div></Screen>;
   const t = p.team ? L.teams[p.team] : null;
   const shortlisted = L.scouting.shortlist.includes(p.id);
@@ -62,7 +62,7 @@ export function PlayerScreen({ params }: { params: Record<string, unknown> }) {
       <div className="profileGrid lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-10 lg:items-start">
         <div className="lg:sticky lg:top-2">
           <div className="profile-stage pt-2 pb-4">
-            <PlayerCard p={p} L={L} width={desktop ? 320 : window.innerHeight<window.innerWidth?175:Math.min(300, window.innerWidth - 80)} />
+            <PlayerCard p={p} L={L} width={desktop ? 320 : landscape?175:Math.min(300, window.innerWidth - 80)} />
           </div>
           <div className="fit-board">
             {([['Готовность',p.fit],['Мораль',p.morale],['Форма',50+p.form*50]] as const).map(([label,v])=>

@@ -10,7 +10,7 @@ import { wageBill } from '../../engine/contracts';
 import { FORMATIONS, teamPower } from '../../engine/lineup';
 import type { League, Player, Pos, Role, TransferOffer } from '../../engine/types';
 import { Button, Card, Chips, cx, Empty, Pill, SectionTitle, Segmented } from '../components/kit';
-import { Icon, Screen, Sheet } from '../components/shell';
+import { Icon, Screen, Sheet,useLandscape,useDesktop } from '../components/shell';
 import { PlayerRow, TeamBadge } from '../components/media';
 import { dateLong, dateShort, dispName, money, moneyStep, playerAge, POS_RU, ROLE_RU } from '../format';
 import { surname } from '../components/PlayerCard';
@@ -93,7 +93,9 @@ function Search({ L, free }: { L: League; free: boolean }) {
   }, [L, L.date, ver, me.budget], [pos, role, lgs.join(','), sort, q, afford, ageMin, ageMax, free, can]);
   const [paging, setPaging] = useKeep('market.paging', { key: '', page: 0 });
   const key = JSON.stringify([pos,role,lgs,sort,q,afford,ageMin,ageMax,free,can]);
-  const pages = Math.ceil(list.length / 16);
+  const landscape=useLandscape(),desktop=useDesktop();
+  const pageSize=landscape&&!desktop?6:16;
+  const pages = Math.ceil(list.length / pageSize);
   const page = paging.key === key ? Math.max(0,Math.min(pages-1,paging.page)) : 0;
   // Only the search and the position stay on screen: the rest of the filters live in a sheet, so the
   // list starts in the upper half of the phone.
@@ -116,7 +118,7 @@ function Search({ L, free }: { L: League; free: boolean }) {
     <>
       <div className="marketGrid"><div className="min-w-0">
       <div className="market-search flex gap-2 mt-1 mb-2.5">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Найти игрока" enterKeyHint="search" className="flex-1 min-w-0 h-11 rounded-2xl glass px-4 text-[16px] outline-none placeholder:text-faint" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Найти игрока" aria-label="Найти игрока" enterKeyHint="search" className="flex-1 min-w-0 h-11 rounded-2xl glass px-4 text-[16px] outline-none placeholder:text-faint" />
         <button onClick={() => setSheet(true)} aria-label="Фильтры" className={cx('press relative h-11 px-3.5 rounded-2xl flex items-center gap-1.5 text-[14.5px] font-medium', active.length ? 'bg-white text-[#05070d]' : 'glass')}>
           <Icon name="sliders" size={18} />Фильтры{active.length > 0 && <span className="num">· {active.length}</span>}
         </button>
@@ -172,7 +174,7 @@ function Search({ L, free }: { L: League; free: boolean }) {
       </div><div className="min-w-0">
       {list.length ? (
         <Card pad={false} className="mt-3 overflow-hidden">
-          {list.slice(page * 16, (page + 1) * 16).map((p) => {
+          {list.slice(page * pageSize, (page + 1) * pageSize).map((p) => {
             const d = can ? deals.get(p.id) : undefined;
             return <PlayerRow key={p.id} p={p} showClub right={d
               ? <span className="flex flex-col items-end mr-1 leading-tight"><span className="num text-[13px]">{d.fee ? money(d.fee) : 'бесплатно'}</span><span className="text-[11.5px] text-muted">{money(d.wage)}/год</span></span>
@@ -437,6 +439,7 @@ const ALL_ROLES: Role[] = ['GK', 'CB', 'LB', 'RB', 'DM', 'CM', 'AM', 'LM', 'RM',
 
 function AdviceTab({ L }: { L: League }) {
   const ver = useGame((s) => s.ver);
+  const [category,chooseCategory]=useKeep('advice.category','0');
   // A position the staff looks for (or all of them).
   const [role, setRole] = useKeep<'all' | Role>('advice.role', 'all');
   const adv = useCalm(() => transferAdvice(L, role === 'all' ? 8 : 15, role === 'all' ? {} : { role }), [L, ver], [role]);
@@ -452,8 +455,18 @@ function AdviceTab({ L }: { L: League }) {
   ];
   return (
     <>
-      <div className="mt-1 mb-2"><Chips value={role} onChange={setRole} options={[{ v: 'all', label: 'Все позиции' }, ...ALL_ROLES.map((v) => ({ v, label: ROLE_RU[v] }))]} /></div>
-      {role !== 'all' && <div className="text-[12.5px] text-muted mb-2 px-1">Ищем: {ROLE_RU[role]} — все, кто играет на этой позиции (основной или запасной) и кого можно взять сейчас, по пользе для состава.</div>}
+      <div className="adviceGrid"><div>
+      <div className="advicePick">
+        <select className="competition" aria-label="Тип совета" value={category} onChange={e=>chooseCategory(e.target.value)}>
+          {sections.map(([title],index)=><option value={index} key={title}>{title}</option>)}
+          <option value="sell">Кого выгодно продать</option>
+        </select>
+        {category!=='sell'&&<select className="competition" aria-label="Позиция" value={role} onChange={e=>setRole(e.target.value as typeof role)}>
+          <option value="all">Все позиции</option>
+          {ALL_ROLES.map(v=><option key={v} value={v}>{ROLE_RU[v]}</option>)}
+        </select>}
+      </div>
+      {category!=='sell'&&role !== 'all' && <div className="text-[12.5px] text-muted mb-2 px-1">Ищем: {ROLE_RU[role]} — все, кто играет на этой позиции (основной или запасной) и кого можно взять сейчас, по пользе для состава.</div>}
       <Card className="mt-1">
         <div className="flex items-start gap-3">
           <div className="text-[26px] leading-none">🧭</div>
@@ -476,12 +489,15 @@ function AdviceTab({ L }: { L: League }) {
           </div>
         </div>
       </Card>
+      </div><div>
+      {category==='sell'&&<>
       <SectionTitle>Кого выгодно продать</SectionTitle>
       <div className="text-[12px] text-muted -mt-1.5 mb-2 px-1">Уходящие бесплатно, лишние на позиции и возрастные из запаса. «До» — сколько готов заплатить самый щедрый из клубов, которым игрок интересен.</div>
       {sell.length ? (
         <Card pad={false} className="overflow-hidden">{sell.map((x) => <SellRow key={x.p.id} x={x} />)}</Card>
       ) : <div className="text-[13px] text-muted px-1">Продавать некого: все игроки нужны составу.</div>}
-      {sections.map(([title, hint, list, kind]) => (
+      </>}
+      {sections.map(([title, hint, list, kind],index) => String(index)===category&&(
         <div key={title}>
           <SectionTitle>{title}</SectionTitle>
           <div className="text-[12px] text-muted -mt-1.5 mb-2 px-1">{hint}</div>
@@ -492,9 +508,10 @@ function AdviceTab({ L }: { L: League }) {
           ) : <div className="text-[13px] text-muted px-1">{kind === 'future' ? 'Подходящих талантов по карману сейчас нет.' : 'Сейчас нет вариантов, которые усилят состав и подходят по деньгам.'}</div>}
         </div>
       ))}
-      <div className="text-[11.5px] text-faint mt-4 px-1 leading-snug">
+      </div></div>
+      <details className="credits"><summary>Как рассчитываются советы</summary>
         Советы считает тот же движок, что играет матчи: прирост — это изменение силы одиннадцати (как в шансах на матч), цена — сколько запросит клуб у «{me.ru}», зарплата — с чего игрок начнёт переговоры. Игроков, которые не хотят к вам переходить или не помещаются в бюджет, здесь нет.
-      </div>
+      </details>
     </>
   );
 }

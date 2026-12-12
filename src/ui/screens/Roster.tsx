@@ -11,7 +11,7 @@ import { foreignLimit, isForeign } from '../../engine/leagues';
 import { BENCH_SIZE, FORMATIONS, FORMATION_IDS, applyBackups, available, lineupValid, setCover, slotRating, squad, teamPower, teamStrength } from '../../engine/lineup';
 import type { FormationId, League, Player, Pos, Tactic, Team } from '../../engine/types';
 import { Button, Card, Chips, cx, Ovr, Pill, SectionTitle, Segmented } from '../components/kit';
-import { Screen, Sheet } from '../components/shell';
+import { Screen, Sheet,useLandscape } from '../components/shell';
 import { PlayerRow, StatusDots } from '../components/media';
 import { EmptyCard, PitchCard } from '../components/PlayerCard';
 import { cardXY, Pitch, usePitchBox } from '../components/Formation';
@@ -24,7 +24,8 @@ type TabId = 'pitch' | 'list';
 
 export function Roster({ params }: { params: Record<string, unknown> }) {
   const L = useL();
-  const [arena,show]=useKeep('roster.arena',!params.tab&&L.teams[L.user].lg!=='U17'&&matchMedia('(orientation:landscape)').matches);
+  const landscape=useLandscape();
+  const [arena,show]=useKeep('roster.arena',!params.tab&&L.teams[L.user].lg!=='U17');
   const [tab, setTab] = useKeep<TabId>('roster.tab', params.tab === 'squad' || params.tab === 'list' ? 'list' : 'pitch');
   const t = L.teams[L.user];
   const sq = squad(L, t.id);
@@ -34,10 +35,10 @@ export function Roster({ params }: { params: Record<string, unknown> }) {
   const edit = t.lg === 'U17'
     ? <button onClick={() => push('youth', { id: t.id })} className="press h-11 px-3 rounded-full glass text-[14px] font-medium">Изменить состав</button>
     : <button onClick={() => setCreate(true)} className="press h-11 px-3 rounded-full glass text-[14px] font-medium">+ Игрок</button>;
-  if(arena)return <Squad L={L} close={()=>show(false)} profile={id=>push('player',{id})} commit={lineup=>useGame.getState().act(()=>{t.lineup=lineup})}/>
+  if(arena&&landscape)return <Squad L={L} close={()=>show(false)} profile={id=>push('player',{id})} commit={lineup=>useGame.getState().act(()=>{t.lineup=lineup})}/>
   return (
     <Screen title="Состав" right={edit} subtitle={t.lg === 'U17' ? `${sq.length} игроков` : `${sq.length} игроков · зарплаты ${money(wageBill(L, t.id))} в год`} headerExtra={<div className="px-4 pb-2"><Segmented value={tab} onChange={setTab} options={[{ v: 'pitch', label: 'Поле' }, { v: 'list', label: 'Список и контракты' }]} /></div>}>
-      <button className="arenaLink" onClick={()=>show(true)}>Arena · Состав 3D</button>
+      {landscape&&<button className="arenaLink" onClick={()=>show(true)}>К составу 3D</button>}
       {tab === 'list' ? <><Brief kind="roster"/><SquadList L={L} t={t} sq={sq} /></> : <PitchEditor L={L} t={t} sq={sq} />}
       {create && <NewPlayerSheet onClose={() => setCreate(false)} />}
     </Screen>
@@ -265,7 +266,7 @@ function PitchEditor({ L, t, sq }: { L: League; t: Team; sq: Player[] }) {
           <span className="font-display uppercase tracking-[0.12em] text-[13px] text-muted">Скамейка</span>
           <span className="text-[12px] text-muted">{ln.bench.length} из {BENCH_SIZE} · до 5 замен</span>
         </div>
-        <div className="hscroll flex gap-2 px-3 pt-2 pb-3" style={{ scrollSnapType: 'none' }}>
+        <div className="flex flex-wrap gap-2 px-3 pt-2 pb-3" style={{ scrollSnapType: 'none' }}>
           {ln.bench.map((id, i) => L.players[id] && (
             <PitchCard key={id} p={L.players[id]} L={L} team={t} width={cardW} unavailable={!available(L.players[id])} selected={isSel('bench', i)} onClick={() => tap({ zone: 'bench', i, id })} />
           ))}
@@ -303,7 +304,7 @@ function PitchEditor({ L, t, sq }: { L: League; t: Team; sq: Player[] }) {
 
       <SectionTitle>Пенальтист</SectionTitle>
       <Card pad={false} className="overflow-hidden">
-        <div className="hscroll flex gap-2 p-3" style={{ scrollSnapType: 'none' }}>
+        <div className="flex flex-wrap gap-2 p-3" style={{ scrollSnapType: 'none' }}>
           {ln.xi.map((id) => L.players[id]).filter((p) => p && p.pos !== 'G').map((p) => (
             <button key={p.id} onClick={() => manual(() => { t.lineup.pen = p.id; })} className={cx('press hit shrink-0 h-9 px-3 rounded-full text-[13px] border', ln.pen === p.id ? 'bg-white text-[#05070d] border-white' : 'glass')}>{dispShort(p)}</button>
           ))}
