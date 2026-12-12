@@ -38,7 +38,7 @@ export function ratingOf(L: League, t: Team): Rating {
   return { str: teamStrength(L, t), fin: finishing(lineupOnPitch(L, t.lineup)) };
 }
 
-function poissonCdf(lambda: number) {
+export function poissonCdf(lambda: number) {
   const out: number[] = [];
   let p = Math.exp(-lambda), s = p;
   for (let k = 0; k < 9; k++) { out.push(s); p *= lambda / (k + 1); s += p; }
@@ -109,3 +109,4 @@ export function seasonOdds(L: League, lg: LeagueId, n = 300): Record<string, Sea
 }
 
 export { compareTeams };
+

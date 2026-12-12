@@ -8,7 +8,7 @@ import { useGame, useL } from '../../store/game';
 import { useNav } from '../../store/nav';
 import { LEAGUES, foreignLimit, isLeague, windowOpen } from '../../engine/leagues';
 import { lineupValid, teamPower } from '../../engine/lineup';
-import { gameOdds, seasonOdds } from '../../engine/projection';
+import { useForecast } from '../../workers/useForecast';
 import { nextUserGame, teamGames } from '../../engine/season';
 import { placeOf } from '../../engine/standings';
 import { unreadCount } from '../../engine/news';
@@ -37,12 +37,8 @@ export function Office() {
   const t = L.teams[L.user];
   const ng = nextUserGame(L);
   const lim = foreignLimit(L, t.lg);
-  const xiKey = t.lineup.xi.join(',') + t.lineup.form + t.tactic + (t.tempoPlan ?? '');
   const opp = ng ? club(L, ng.h === L.user ? ng.a : ng.h) : null;
-  // The odds come from the match engine itself, played with the two elevens as they stand now.
-  // During a simulation they follow only the next opponent, with fewer runs, and are played in full once it stops.
-  const odds = useReport('fixture', (quick) => (ng ? gameOdds(L, ng.h, ng.a, ng.comp, quick ? 100 : 400) : null), [xiKey, opp?.lineup.xi.join(','), L.date], [ng?.id]);
-  const so = useReport('season', () => (L.comps[t.lg].phase !== 'done' ? seasonOdds(L, t.lg, 250)[t.id] : null), [L.date, xiKey, t.lg]);
+  const {odds,so}=useForecast(L,ng);
   const home = ng?.h === L.user;
   const unread = unreadCount(L);
   const recent = teamGames(L, L.user).filter((g) => g.played).sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, 5);
@@ -90,7 +86,7 @@ export function Office() {
         </Card>
       )}
 
-      {ng && opp && odds && (
+      {ng && !odds && <div role="status">Расчёт прогноза…</div>}{ng && opp && odds && (
         <div className="match-rim relative rounded-[28px] overflow-hidden p-[1px] shadow-[0_24px_50px_-24px_rgba(0,0,0,.9)]">
           <div className="fixture relative rounded-[27px] p-4 overflow-hidden">
             <div className="flex items-center justify-between gap-2 text-[11.5px] uppercase tracking-[0.14em] text-white/70">
@@ -324,3 +320,4 @@ function BestLineupButton() {
     </Button>
   );
 }
+
