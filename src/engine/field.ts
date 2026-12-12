@@ -65,6 +65,7 @@ export class Field {
   private tail?:Frame[];
   private tactics=[0,0];
   private direction=1;
+  attacksRight(home:boolean){return home===(this.direction===1)}
   private carry=0;
   private touch=0;
   private curl=0;

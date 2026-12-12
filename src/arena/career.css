@@ -1,0 +1,91 @@
+.modeBar{display:flex;align-items:center;border-radius:22px;justify-content:space-evenly;font-weight:600;font-size:13px}
+.modeBar a,.modeBar button{display:grid;place-items:center;min-height:44px}
+.modeBar button{color:#92edff;font-size:13px}
+select[aria-label="Длительность матча"],.clubHub button{border:1px solid #d3ecff40;box-shadow:var(--edge);background:#acdaff12;color:white;padding:0 14px;min-height:43px;border-radius:17px;font-size:14px;font-weight:600}
+select option{background:#102036;color:#fff}
+.clubHub{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.56fr) minmax(210px,1fr);grid-template-rows:auto minmax(235px,1fr);gap:10px;padding:max(5px,env(safe-area-inset-top)) 12px max(8px,env(safe-area-inset-bottom));overflow:auto;max-width:1270px;margin:auto}
+.clubHub header,.clubHub aside>*,.kickOff,.secondary{display:flex;align-items:center;gap:8px}
+.clubHub header{grid-column:1/-1}
+.clubHub header div:has(h2){flex:1;min-width:0}
+.clubHub h2{font:650 clamp(17px,2.4vw,36px)/1.2 var(--font-display);letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clubHub small{font-size:clamp(11px,1.45vw,16px);color:#c7e0f9}
+.clubHub .fixture{display:flex;flex-direction:column;justify-content:space-evenly;text-align:center;padding:8px 12px;border-radius:26px;box-shadow:var(--edge),var(--depth)}
+.duel{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px}
+.duel>div{display:grid;justify-items:center;gap:4px;min-width:0}
+.duel h2{max-width:100%}
+.duel>div:last-child{grid-row:1;grid-column:2}
+.duel b,.clubHub aside b{color:#a7efff}
+.duel b{font:650 clamp(28px,4vw,60px)/1 var(--font-display)}
+.kickOff button,.secondary button{flex:1}
+.kickOff button{background:linear-gradient(115deg,#ddffff,#7edaff 65%,#8daaff);color:#06122f;font-size:17px;font-weight:800;box-shadow:inset 0 2px 2px #fff9,0 6px 24px #48aaff36}
+.secondary button{background:none;border:none;box-shadow:none;padding:0;font-size:13px}
+.clubHub aside{display:flex;flex-direction:column;gap:6px;overflow:auto}
+.clubHub aside>*{justify-content:space-between;font-size:13px;flex:1;min-height:44px;padding:0 12px;text-align:left}
+.clubHub aside div{min-height:30px;border-top:1px solid #c5e1ff2e;color:#dbedff}
+.clubHub button:active,.modeBar a:active{transform:scale(.97)}
+.arena27 aside select{max-width:100%;padding:0 3px;display:block;width:100%;font-size:12px}
+.arena27 header,.arena27 footer{background:linear-gradient(#bdecff12,#6caaff09);box-shadow:var(--edge);border-radius:18px}
+.arena27 :is(button,a,select),.playOptions button{border-radius:14px;box-shadow:var(--edge);background-color:#2d4966a8}
+.arena27 button.lime{background:linear-gradient(115deg,#ccfaff,#86cfff);color:#071429}
+@media(orientation:landscape) and (max-width:1023px){
+ :root{--side-w:calc(70px + env(safe-area-inset-left));--tabbar-h:0px}
+ .glass-dock{top:6px;bottom:max(6px,env(safe-area-inset-bottom));left:max(5px,env(safe-area-inset-left));right:auto;width:64px;border-radius:24px}
+ .glass-dock>div{flex-direction:column;height:100%}
+ .glass-dock button{min-height:0}
+ .glass-dock button>span{font-size:10px}
+ .glass-dock button svg{width:21px;height:21px}
+ .route-surface{right:env(safe-area-inset-right)}
+ body:has(.arena27) .glass-dock{display:none}
+ body:has(.arena27) .bottom-edge:has(.arena27){left:0!important}
+ .legacy-launch{display:grid;grid-template-columns:45% 1fr;gap:3%;align-items:center;padding:5px max(16px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+ .legacy-launch .orb-zone{width:min(43dvh,26vw);margin:4dvh auto}
+ .legacy-launch .launch-title{font-size:5.7vw}
+ .legacy-launch .launch-controls{gap:7px;padding:6px 0}
+ .legacy-launch .launch-controls button{max-height:46px}
+ .legacy-launch .launch-controls p{margin:0;font-size:10px}
+ .club-picker{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+ .club-picker:not(:has(.club-config)) .scroll .flex.flex-col.gap-2.mt-3{display:grid;grid-template-columns:1fr 1fr}
+ .club-picker:has(.club-config) .scroll{width:47%}
+ .club-picker .club-config{left:47%;right:env(safe-area-inset-right);top:4px;max-height:none;padding-bottom:24px}
+ .profileGrid,.marketGrid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;align-items:start}
+ .marketGrid{grid-template-columns:minmax(240px,38%) minmax(0,1fr)}
+ .marketGrid>div:first-child{position:sticky;top:2px}
+ .glass-head.pt-safe{min-height:0;padding-top:env(safe-area-inset-top)}
+}
+@media(max-height:350px){.clubHub{gap:4px}.duel img,.duel svg{max-height:42px}.clubHub button{font-size:12px;padding:0 7px}.clubHub .fixture{padding:4px}.clubHub header small{font-size:10px}}
+
+
+.gameplay canvas.playRadar{inset:auto auto max(6px,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);width:clamp(98px,29vh,148px);height:auto;opacity:.86;background:#0613329c;pointer-events:none}
+.playHUD{font-size:clamp(11px,1.5vw,16px);left:max(8px,env(safe-area-inset-left));width:auto;max-width:45%;pointer-events:none}
+.gameplay .padKeys button:nth-child(2):active{animation:charge .65s linear forwards}
+@keyframes charge{from{box-shadow:inset 0 0 #fef08a}to{box-shadow:inset 0 -70px #fef08a}}
+@media(max-width:735px){.playOptions button{font-size:11px;padding-inline:6px;min-width:36px}.playOptions{gap:3px}.playHUD{max-width:39%;padding:6px}}
+@media(orientation:landscape) and (max-width:1023px){
+ .legacy-launch .launch-title{font-size:5vw}
+ .profileGrid>div:first-child,.profile-stage{min-width:0;max-width:100%;grid-template-columns:100%}
+ .profileGrid .profile-stage>div{max-width:100%}
+ .profileGrid .profile-stage>div>div:last-child{max-width:100%;flex-wrap:wrap;white-space:normal}
+ .profileGrid .fit-board{font-size:10px;display:grid;grid-template-columns:1fr}
+ .profileGrid .fixed{left:calc(var(--side-w) + 10px);right:max(10px,env(safe-area-inset-right))}
+ .match-room:not(.expanded)>header{display:grid;grid-template-columns:58% 42%;align-items:center;margin-bottom:1px;padding-inline:max(5px,env(safe-area-inset-left)) max(5px,env(safe-area-inset-right))}
+ .match-room:not(.expanded) .scoreboard{padding:3px;gap:2px}
+ .match-room:not(.expanded) .scoreboard>div{gap:0}
+ .match-room:not(.expanded) .scoreboard .score-glass{font-size:22px;padding:2px 6px}
+ .match-room:not(.expanded) .scoreboard .font-display{font-size:11px}
+ .match-room:not(.expanded) .scoreboard :is(img,svg){max-height:23px}
+ .match-room:has(.tv-stage) header .scoreboard+div{display:none}
+ .match-room:not(:has(.tv-stage)) header .scoreboard+div{grid-column:1/-1}
+ .match-room:not(.expanded) .tv-stage{display:grid;grid-template-columns:70% 30%;padding:0 max(5px,env(safe-area-inset-left))}
+ .match-room:not(.expanded) .tv-stage>:is(.scroll,.tv){max-height:none;min-height:0;margin:0;height:100%}
+ .match-room:not(.expanded)>div.glass-strong{padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right));display:flex;align-items:center;gap:4px;padding-top:4px}
+ .match-room:not(.expanded) .play-row{flex:1;margin:0 0 4px;gap:2px}
+ .match-room:not(.expanded) .play-row button{font-size:12px;padding-inline:5px}
+ .match-room:not(.expanded) .play-row .match-rate{min-width:45px}
+ .match-room:not(.expanded)>div.glass-strong:has(.moment-found){display:block}
+}
+@media(orientation:landscape) and (max-width:720px){
+ .match-room:not(.expanded)>div.glass-strong{display:block}
+ .match-room:not(.expanded) header>.flex>div{visibility:hidden}
+ .match-room:not(.expanded) .tv-stage{grid-template-columns:100%}
+ .match-room:not(.expanded) .tv-stage>.scroll{display:none}
+}

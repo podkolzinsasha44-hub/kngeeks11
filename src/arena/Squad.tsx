@@ -1,3 +1,7 @@
+import {useGame} from '../store/game';
+import {useNav} from '../store/nav';
+import {nextUserGame} from '../engine/season';
+import {club,gameLabel} from '../engine/ucl';
 import { kits } from '../ui/pitch/TV';
 import { useKeep } from '../ui/keep';
 import { lazy, Suspense, useState, type CSSProperties } from 'react';
@@ -110,11 +114,15 @@ export function Squad({
     change({ ...ln, form, xi, auto: false });
   };
   const color = t.primary;
-  const opponent = t.id === 'ZEN' ? L.teams.SPA : L.teams.ZEN;
+  const fixture=commit?nextUserGame(L):undefined;
+  const clubs=commit?[]:Object.values(L.teams).filter(q=>q.lg!=='U17'&&lineupValid(L,q));
+  const [away,setAway]=useState(t.id==='ZEN'?'SPA':'ZEN');
+  const opponent=fixture?club(L,fixture.h===t.id?fixture.a:fixture.h):L.teams[away];
+  const options=clubs.map(q=><option key={q.id} value={q.id}>{q.ru}</option>);
   if (match)
     return (
       <Suspense fallback={<div>Загрузка поля…</div>}>
-        <Play quick live={match} home kits={kits(color, opponent.primary)} leave={() => play(undefined)} />
+        <Play teams={[t.id,opponent.id]} quick live={match} home kits={kits(color, opponent.primary)} leave={() => play(undefined)} />
       </Suspense>
     );
   const card = (q: Player, i: number) => (
@@ -136,7 +144,7 @@ export function Squad({
         <b>
           FGM <i>27</i>
         </b>
-        <span>{commit ? 'СОСТАВ' : 'ARENA  /  PREVIEW'}</span>
+        <span>{commit ? 'СОСТАВ' : 'БЫСТРЫЙ МАТЧ'}</span>
         <select aria-label="Схема" value={ln.form} onChange={(e) => shape(e.target.value as FormationId)}>
           {FORMATION_IDS.map((f) => (
             <option key={f}>{f}</option>
@@ -154,7 +162,7 @@ export function Squad({
         )}
         <div style={{ flex: 1 }} />
         {close ? (
-          <button onClick={close}>Редактор</button>
+          <><button onClick={()=>useNav.getState().go('office')}>Офис</button><button onClick={close}>Редактор</button></>
         ) : (
           <>
             <a href="?">Карьера</a>
@@ -163,9 +171,9 @@ export function Squad({
         )}
         <button
           className="lime"
-          disabled={!lineupValid(L, t)}
+          disabled={!lineupValid(L,t)||!!commit&&!fixture}
           onClick={() =>
-            play(
+            commit?void useGame.getState().simulate('game',undefined,{watch:true,manual:true}):play(
               createMatch(L.players, sideOf(t), sideOf(opponent), { detail: true, fieldSeed: 42, durationMinutes: 6 }),
             )
           }
@@ -176,15 +184,13 @@ export function Squad({
       <section>
         <aside>
           <TeamBadge team={t} size={56} />
-          <h2>{t.ru}</h2>
+          {commit?<h2>{t.ru}</h2>:<select aria-label="Хозяева" value={t.id} onChange={e=>{location.search='?arena=1&team='+encodeURIComponent(e.target.value)}}>{options}</select>}
           <small>СИЛА XI</small>
           <h1>{teamPower(L, t).toFixed(1)}</h1>
           <small>БЮДЖЕТ</small>
           <b>{money(t.budget)}</b>
           <small>
-            ТОВАРИЩЕСКИЙ МАТЧ
-            <br />
-            vs {opponent.ru} · 2×3 мин
+            {commit?(fixture?<>{gameLabel(fixture)}<br/>vs {opponent.ru} · 2×{(L.settings.matchMinutes??12)/2} мин</>:'Нет встречи'):<><label>Соперник · 2×3 мин<select aria-label="Соперник" value={away} onChange={e=>setAway(e.target.value)}>{options.filter(o=>o.key!==t.id)}</select></label></>}
           </small>
         </aside>
         <div className="turf">

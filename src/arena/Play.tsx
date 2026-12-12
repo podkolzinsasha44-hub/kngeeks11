@@ -1,43 +1,27 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { HZ, type Control, type Frame } from '../engine/field';
+import { HZ, type Control } from '../engine/field';
 import type { LiveMatch } from '../engine/match';
 import { surname } from '../ui/components/PlayerCard';
+import {useEffects} from '../ui/effects';
+import {drawRadar} from '../ui/pitch/TV';
 import { stadium } from '../ui/pitch/stadium';
 
-export function interpolate(a: Frame, b: Frame, t: number, out: Frame) {
-  const mix = (x: number, y: number) => x + (y - x) * t;
-  if (a.team.length !== b.team.length || b.team.length !== out.team.length) return b;
-  for (let i = 0; i < b.team.length; i++) {
-    const x = a.team[i],
-      y = b.team[i],
-      q = out.team[i];
-    if (x.p.id !== y.p.id || Math.abs(x.x - y.x) > 3 || Math.abs(x.z - y.z) > 3) return b;
-    Object.assign(q, y);
-    q.x = mix(x.x, y.x);
-    q.z = mix(x.z, y.z);
-    q.stride = mix(x.stride, y.stride);
-    q.angle = x.angle + Math.atan2(Math.sin(y.angle - x.angle), Math.cos(y.angle - x.angle)) * t;
-  }
-  for (const k of ['x', 'z', 'y'] as const) out.ball[k] = mix(a.ball[k], b.ball[k]);
-  out.time = mix(a.time, b.time);
-  out.focus = b.focus;
-  out.celebrate = b.celebrate;
-  out.label = b.label;
-  return out;
-}
+import {interpolate} from './interpolate';
 export function Play({
   live,
   home,
   kits,
   leave,
-  quick = false,
+  quick = false, teams,onPause,onEnd,
 }: {
   live: LiveMatch;
   home: boolean;
   kits: string[];
   leave: () => void;
-  quick?: boolean;
+  quick?: boolean;teams:string[];onPause?:()=>void;onEnd?:()=>void;
 }) {
+  const lite=useEffects(s=>s.lite);
+  const radar=useRef<HTMLCanvasElement>(null),wide=useRef(false);
   const field = live.field!,
     canvas = useRef<HTMLCanvasElement>(null),
     hud = useRef<HTMLDivElement>(null);
@@ -62,7 +46,7 @@ export function Play({
     const el = canvas.current!;
     let scene: ReturnType<typeof stadium>;
     try {
-      scene = stadium(el, kits, false, field.stats.weather);
+      scene = stadium(el, kits, lite, field.stats.weather);
     } catch {
       fail(true);
       return;
@@ -78,7 +62,7 @@ export function Play({
       reset();
       last = 0;
       state.current.paused = true;
-      pause(true);
+      pause(true);onPause?.();
     };
     const lost = () => {
       stop();
@@ -108,13 +92,14 @@ export function Play({
       }
       const pose = interpolate(prev, curr, debt, out);
       if (!state.current.ai && field.selected != null) pose.focus = field.selected;
-      scene.renderFrame(pose, false);
+      scene.renderFrame(pose, wide.current);
       if (now - paint > 100 || live.done || field.ticks === field.minuteTicks * 45) {
         paint = now;
+        if(radar.current)drawRadar(radar.current,pose,kits);
         const seconds = Math.floor((field.ticks * 60) / field.minuteTicks),
           p = pose.team.find((q) => q.p.id === pose.focus);
         hud.current!.textContent =
-          live.score().join(' : ') +
+          (field.attacksRight(home)?'→ ':'← ')+teams[0]+' '+live.score().join(' : ')+' '+teams[1] +
           '   /   ' +
           Math.floor(seconds / 60) +
           ':' +
@@ -124,7 +109,7 @@ export function Play({
           '   ·   ' +
           (live.done ? 'Матч завершён' : pose.label);
       }
-      if (live.done) stop();
+      if (live.done){stop();onEnd?.()}
     };
     frame = requestAnimationFrame(tick);
     window.addEventListener('blur', stop);
@@ -141,7 +126,7 @@ export function Play({
       document.removeEventListener('visibilitychange', stop);
       el.removeEventListener('webglcontextlost', lost);
     };
-  }, [live]);
+  }, [live,lite]);
   const move = (e: PointerEvent<HTMLButtonElement>) => {
     if (e.pointerId !== finger.current) return;
     const b = e.currentTarget.getBoundingClientRect(),
@@ -156,10 +141,12 @@ export function Play({
   return (
     <div className="gameplay">
       <canvas ref={canvas} />
+      <canvas className="playRadar" ref={radar} width={210} height={136} aria-label="Мини-карта" />
       <div className="playHUD" ref={hud} />
       <div className="playOptions">
         {!error && !live.done && (
           <>
+            <button aria-label="Камера" onClick={()=>{wide.current=!wide.current}}>◉</button>
             <button
               onClick={() => {
                 reset();
@@ -171,7 +158,7 @@ export function Play({
             <button
               onClick={() => {
                 reset();
-                pause(!paused);
+                if(!paused)onPause?.();pause(!paused);
               }}
             >
               {paused ? 'Продолжить' : 'Пауза'}

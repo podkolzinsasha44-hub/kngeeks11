@@ -1,3 +1,4 @@
+import {interpolate} from './interpolate';
 import { useRef, useState } from 'react';
 import { newCareer } from '../engine/world';
 import { nextUserGame } from '../engine/season';
@@ -12,14 +13,14 @@ function stats(values: number[]) {
     q = (x: number) => a[Math.ceil(a.length * x) - 1] ?? null;
   return { n: a.length, min: a[0], median: q(0.5), p95: q(0.95), p99: q(0.99), max: a.at(-1) };
 }
-function frames(a: number[], budget: number) {
+function frames(a: number[], budget: number, interval=budget) {
   const elapsed = a.reduce((s, x) => s + x, 0);
   return {
     ...stats(a),
     elapsed,
     fps: (a.length * 1000) / elapsed,
     overBudget: a.filter((x) => x > budget + 0.5).length / a.length,
-    missedEstimate: a.reduce((s, x) => s + Math.max(0, Math.round(x / budget) - 1), 0),
+    missedEstimate: a.reduce((s, x) => s + Math.max(0, Math.round(x / interval) - 1), 0),
   };
 }
 function request(w: Worker, data: unknown, signal: AbortSignal, transfer: Transferable[] = []) {
@@ -51,7 +52,7 @@ export default function Benchmark() {
     [note, setNote] = useState(''),
     [target, fps] = useState(60),
     [result, summary] = useState(''),
-    [lite, quality] = useState(true);
+    [lite, quality] = useState(false);
   const stop = useRef<AbortController | null>(null),
     canvas = useRef<HTMLCanvasElement>(null);
   async function run(long: boolean) {
@@ -67,7 +68,7 @@ export default function Benchmark() {
     const start = now(),
       budget = 1000 / target;
     const output: Record<string, any> = {
-      version: 1,
+      version: 2,
       build: __BUILD__,
       note,
       viewport: [innerWidth, innerHeight],
@@ -119,7 +120,10 @@ export default function Benchmark() {
         cadence.push(t - prev);
         prev = t;
       }
-      output.raf = frames(cadence, budget);
+      const interval=stats(cadence).median||budget;
+      output.raf = frames(cadence, budget,interval);
+      output.frameIntervalMs=interval;
+      output.interpolated=true;
       const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
       try {
         output.webGPUAdapter = !!(await gpu?.requestAdapter());
@@ -197,6 +201,7 @@ export default function Benchmark() {
             intervals: number[] = [],
             submit: number[] = [],
             physics: number[] = [];
+          let prevPose=f.frame(),current=f.frame(),out=f.frame();
           let last = await raf(),
             begin = last,
             debt = 0;
@@ -221,17 +226,19 @@ export default function Benchmark() {
                       }
                     : undefined;
               live.step();
+              prevPose=current;current=f.frame();
+              if(out.team.length!==current.team.length)out=f.frame();
               debt--;
             }
             const b = now();
             physics.push(b - a);
-            scene.renderFrame(f.frame(), false);
+            scene.renderFrame(interpolate(prevPose,current,debt,out), false);
             submit.push(now() - b);
           }
           output.scenes.push({
             mode: i % 2 ? 'commands' : 'watch',
             initMs,
-            ...frames(intervals, budget),
+            ...frames(intervals, budget,interval),
             submitMs: stats(submit),
             stepBatchMs: stats(physics),
             ticks: f.ticks,

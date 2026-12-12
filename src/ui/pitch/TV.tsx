@@ -16,7 +16,7 @@ export function kits(h:string,a:string){
   return [home,away];
 }
 
-function drawRadar(el:HTMLCanvasElement,frame:Frame,colors:string[]){
+export function drawRadar(el:HTMLCanvasElement,frame:Frame,colors:string[]){
   const ctx=el.getContext('2d');
   if(!ctx)return;
   ctx.clearRect(0,0,210,136);
@@ -25,7 +25,7 @@ function drawRadar(el:HTMLCanvasElement,frame:Frame,colors:string[]){
   ctx.beginPath();ctx.moveTo(105,0);ctx.lineTo(105,136);ctx.stroke();
   ctx.beginPath();ctx.arc(105,68,18,0,Math.PI*2);ctx.stroke();
   for(const a of frame.team){
-    ctx.fillStyle=colors[a.home?0:1];ctx.strokeStyle='#fffd';
+    ctx.fillStyle=colors[a.home?0:1];ctx.strokeStyle=frame.focus===a.p.id?'#ffed60':'#fffd';ctx.lineWidth=frame.focus===a.p.id?4:1.5;
     ctx.beginPath();ctx.arc(105+a.x*2,68+a.z*2,3.8,0,Math.PI*2);ctx.fill();ctx.stroke();
   }
   ctx.fillStyle='#ffed60';ctx.fillRect(101+frame.ball.x*2,64+frame.ball.z*2,8,8);
@@ -82,7 +82,7 @@ export function TV({instant,clip,H,A,rate=1,paused=false,onEnd,replay=false,pitc
       if(s.wide!==lastWide||s.close!==lastClose){lastClose=s.close;lastWide=s.wide;dirty=true}
       if(s.paused!==lastPaused){lastPaused=s.paused;dirty=true;last=0}
       if((s.paused||ended)&&!dirty){last=0;return}
-      if(last && ms-last<(lite?40:30) && !dirty)return;
+      if(last && ms-last<(lite?30:7) && !dirty)return;
       // Reduce fill rate only after sustained missed frames, ignoring pauses.
       if(last&&!s.paused&&!dirty&&ms-last<250){
         slow=ms-last>56?slow+1:Math.max(0,slow-1);
