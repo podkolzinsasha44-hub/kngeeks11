@@ -1,0 +1,53 @@
+name: Build Football GM 27 Beauty Classic IPA
+on:
+  push:
+    branches: ['ios/beauty-classic']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build and test original Beauty game
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Create iOS shell
+        run: |
+          npm install --no-save --package-lock=false @capacitor/core@7.0.0 @capacitor/cli@7.0.0 @capacitor/ios@7.0.0
+          npx cap add ios
+          npx cap sync ios
+          python3 scripts/prepare-ios.py
+      - name: Build iPhone device app (unsigned)
+        run: |
+          if [ -d ios/App/App.xcworkspace ]; then
+            project=(-workspace ios/App/App.xcworkspace)
+          else
+            project=(-project ios/App/App.xcodeproj)
+          fi
+          xcodebuild "${project[@]}" -scheme App -configuration Release -destination 'generic/platform=iOS' -sdk iphoneos -derivedDataPath "$PWD/ios-build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package one IPA and validate native binary and bundled game
+        run: |
+          app=ios-build/Build/Products/Release-iphoneos/App.app
+          test -f "$app/App"
+          file "$app/App" | grep -q 'arm64'
+          test -f "$app/public/index.html"
+          test -s "$app/public/data/world.json"
+          mkdir -p Payload output
+          ditto "$app" Payload/App.app
+          /usr/bin/zip -qry output/Football-GM-27-Beauty-Classic.ipa Payload
+          unzip -tq output/Football-GM-27-Beauty-Classic.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Football-GM-27-Beauty-Classic-IPA
+          path: output/Football-GM-27-Beauty-Classic.ipa
+          if-no-files-found: error

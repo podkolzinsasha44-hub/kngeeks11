@@ -1,0 +1,9 @@
+{
+  "appId": "com.footballgm27.beautyclassic",
+  "appName": "Football GM 27",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "never",
+    "allowsLinkPreview": false
+  }
+}

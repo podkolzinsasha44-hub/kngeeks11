@@ -16,7 +16,7 @@ import { installViewportFix } from './ui/viewport';
 
 // A home-screen app on iOS rarely restarts: look for a new version whenever the app comes back to the screen and
 // every half hour; the new version takes over by itself (autoUpdate).
-registerSW({
+if (location.protocol === 'https:' || location.protocol === 'http:') registerSW({
   immediate: true,
   onRegisteredSW(_url, reg) {
     if (!reg) return;
