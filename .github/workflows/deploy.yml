@@ -2,7 +2,7 @@ name: Build & deploy to Firebase Hosting
 
 on:
   push:
-    branches: [main, 'claude/**']
+    branches: [main, 'claude/**', 'codex/web-nextgen-performance']
   pull_request:
   workflow_dispatch:
 
@@ -42,7 +42,9 @@ jobs:
     steps:
       - name: Firebase key missing
         if: env.HAS_KEY != 'true'
-        run: echo "::notice::Add the FIREBASE_SERVICE_ACCOUNT secret to deploy (see README)."
+        run: |
+          echo "::error::FIREBASE_SERVICE_ACCOUNT is required for Firebase deployment."
+          exit 1
       - uses: actions/checkout@v4
         if: env.HAS_KEY == 'true'
       - uses: actions/download-artifact@v4
@@ -67,6 +69,8 @@ jobs:
           echo "::notice::Игра выложена: https://$PROJECT_ID.web.app"
           # Rules of the room sync (play one career on several devices). Needs Firestore created in the project and the
           # "Firebase Rules Admin" role for the key; without them the game still deploys, rooms just stay off.
-          npx --yes firebase-tools@latest deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive \
-            || echo "::warning::Правила Firestore не выложены: создайте базу Firestore и выдайте ключу роль Firebase Rules Admin, либо вставьте firestore.rules в консоли (см. README)"
+          if [ "$GITHUB_REF_NAME" != "codex/web-nextgen-performance" ]; then
+            npx --yes firebase-tools@latest deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive \
+              || echo "::warning::Firestore rules deployment failed; see README."
+          fi
           rm -f "$GOOGLE_APPLICATION_CREDENTIALS"
