@@ -194,7 +194,7 @@ export default function Benchmark() {
             weather: 'clear',
           }),
           f = live.field!;
-        const scene = stadium(el, [L.teams.SPA.primary, L.teams.ZEN.primary], lite);
+        const scene = stadium(el, [L.teams.SPA.primary, L.teams.ZEN.primary], lite,undefined,undefined,[L.teams.SPA,L.teams.ZEN]);
         try {
           scene.renderFrame(f.frame(), false);
           const initMs = now() - init,

@@ -60,8 +60,8 @@ export function hairGeometry(lite:boolean,style:number){
     const [x,,z]=point(y,a);
     const volume=style===1?.009:style===2?.020:style===3?.027:.034;
     const strand=style===4?Math.sin(a*13+v*15)*Math.sin(a*7-v*10):Math.sin(a*19+v*7);
-    const swell=(.002+volume*Math.sin(v*Math.PI*.52))*(.92+.08*strand);
-    return [x-Math.sin(a)*swell*(1-v*.9),y+swell*Math.sin(v*Math.PI*.5),z-Math.cos(a)*swell*(1-v*.9)];
+    const swell=(.002+volume*Math.sin(v*Math.PI*.52))*(1+.08*strand*Math.sin(v*Math.PI));
+    return [x-Math.sin(a)*swell*(1-v),y+swell*Math.sin(v*Math.PI*.5),z-Math.cos(a)*swell*(1-v)];
   });
 }
 function mix(color:string,other:string,f:number){

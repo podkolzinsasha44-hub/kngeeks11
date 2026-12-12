@@ -26,6 +26,15 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Character WebGL smoke and screenshots
+        if: github.ref_name == 'codex/web-nextgen-performance'
+        run: node scripts/check-characters.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && github.ref_name == 'codex/web-nextgen-performance'
+        with:
+          name: character-qa
+          path: character-qa
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: dist

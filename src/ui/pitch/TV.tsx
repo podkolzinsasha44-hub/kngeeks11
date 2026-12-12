@@ -117,10 +117,10 @@ export function TV({instant,clip,H,A,rate=1,paused=false,onEnd,replay=false,pitc
     };
     import('./stadium').then(({stadium})=>{
       if(disposed)return;
-      scene=stadium(el,kits(H.primary,A.primary),lite,weather,wear);onReady?.();frame=requestAnimationFrame(step);
+      scene=stadium(el,kits(H.primary,A.primary),lite,weather,wear,[H,A]);onReady?.();frame=requestAnimationFrame(step);
     }).catch(()=>{if(!disposed)fail()});
     return ()=>{disposed=true;resize.disconnect();el.removeEventListener('webglcontextlost',fail);cancelAnimationFrame(frame);scene?.dispose()};
-  },[H.primary,A.primary,lite,weather,wear]);
+  },[H.id,H.primary,H.secondary,A.id,A.primary,A.secondary,lite,weather,wear]);
   useEffect(()=>{if(error && clip && !paused){
     const t=setTimeout(()=>state.current.onEnd(),450/rate);return ()=>clearTimeout(t);
   }},[error,clip,paused,rate]);

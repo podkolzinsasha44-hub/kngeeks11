@@ -127,7 +127,7 @@ export function Squad({
   if (match)
     return (
       <Suspense fallback={<div>Загрузка поля…</div>}>
-        <Play teams={[t.id,opponent.id]} quick live={match} home kits={kits(color, opponent.primary)} leave={() => play(undefined)} />
+        <Play teams={[t.id,opponent.id]} quick live={match} home kits={kits(color, opponent.primary)} kitDetails={[t,opponent]} leave={() => play(undefined)} />
       </Suspense>
     );
   const card = (q: Player, i: number) => (

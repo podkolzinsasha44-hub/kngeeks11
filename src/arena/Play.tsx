@@ -5,6 +5,7 @@ import { surname } from '../ui/components/PlayerCard';
 import {useEffects} from '../ui/effects';
 import {drawRadar} from '../ui/pitch/TV';
 import { stadium } from '../ui/pitch/stadium';
+import type { KitIdentity } from '../ui/pitch/appearance';
 
 import {interpolate} from './interpolate';
 export function Play({
@@ -12,13 +13,13 @@ export function Play({
   home,
   kits,
   leave,
-  quick = false, teams,onPause,onEnd,
+  quick = false, teams,onPause,onEnd,kitDetails,
 }: {
   live: LiveMatch;
   home: boolean;
   kits: string[];
   leave: () => void;
-  quick?: boolean;teams:string[];onPause?:()=>void;onEnd?:()=>void;
+  quick?: boolean;teams:string[];onPause?:()=>void;onEnd?:()=>void;kitDetails?:readonly KitIdentity[];
 }) {
   const lite=useEffects(s=>s.lite);
   const radar=useRef<HTMLCanvasElement>(null),wide=useRef(false);
@@ -47,7 +48,7 @@ export function Play({
     const el = canvas.current!;
     let scene: ReturnType<typeof stadium>;
     try {
-      scene = stadium(el, kits, lite, field.stats.weather);
+      scene = stadium(el, kits, lite, field.stats.weather,undefined,kitDetails);
     } catch {
       fail(true);
       return;

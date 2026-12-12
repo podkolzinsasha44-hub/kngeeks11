@@ -2,6 +2,7 @@ import {pitchCamera} from './camera';
 import { surface,rainfall } from './surface';
 import type { Weather } from '../../engine/football';
 import { squadRenderer } from './players';
+import type { KitIdentity } from './appearance';
 import { stands,matchBall } from './stands';
 import type {Frame} from '../../engine/field';
 import * as T from 'three';
@@ -56,7 +57,7 @@ function turf(){
   return tex;
 }
 
-export function stadium(canvas:HTMLCanvasElement,kits:string[],lite:boolean,sky:Weather='clear',wear=.3){
+export function stadium(canvas:HTMLCanvasElement,kits:string[],lite:boolean,sky:Weather='clear',wear=.3,identities?:readonly KitIdentity[]){
   const overcast=sky==='rain'||sky==='overcast';
   const renderer=new T.WebGLRenderer({canvas,antialias:!lite,alpha:false,powerPreference:'low-power'});
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.2,450);
@@ -107,7 +108,7 @@ export function stadium(canvas:HTMLCanvasElement,kits:string[],lite:boolean,sky:
     }
   }
   const releaseStands=stands(scene,kits,lite);
-  const squad=squadRenderer(scene,kits,lite,overcast);
+  const squad=squadRenderer(scene,kits,lite,overcast,identities);
   const ad=document.createElement('canvas');
   ad.width=1024;ad.height=64;
   const ctx=ad.getContext('2d')!;

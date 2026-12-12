@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type { Frame } from '../../engine/field';
 import { clamp } from '../../engine/util';
-import { appearance, shirtNumbers, visualHash, type Appearance } from './appearance';
+import { appearance, shirtNumbers, kitProfile, keeperColors, type Appearance, type KitIdentity } from './appearance';
 import { faceGeometry, hairGeometry, paintFace } from './characterGeometry';
 
 type Ring=[number,number,number,number?];
@@ -35,7 +35,10 @@ function sculpt(rows:Ring[],n:number){
   return geo;
 }
 
-export function squadRenderer(scene:T.Scene,kits:string[],lite:boolean,overcast:boolean){
+export function squadRenderer(scene:T.Scene,kits:string[],lite:boolean,overcast:boolean,identities?:readonly KitIdentity[]){
+  const profiles=[kitProfile(kits[0],identities?.[0],true),kitProfile(kits[1],identities?.[1],false)];
+  const keepers=keeperColors(profiles[0].shirt,profiles[1].shirt);
+  const keeperProfiles=keepers.map((color,i)=>kitProfile(color,identities?.[i],i===0));
   const cloth=new T.MeshLambertMaterial();
   const batches:T.InstancedMesh[]=[];
   const projected:(T.InstancedMesh|undefined)[]=[];
@@ -81,7 +84,7 @@ export function squadRenderer(scene:T.Scene,kits:string[],lite:boolean,overcast:
     const geo=faceGeometry(lite,jaw);
     const attr=new T.InstancedBufferAttribute(new Float32Array(24*2),2);
     geo.setAttribute('faceCell',attr);
-    return {mesh:batch(geo,24,faceMat),attr};
+    return {mesh:batch(geo,24,faceMat,false),attr};
   });
   const hairBatches=[1,2,3,4].map(style=>batch(hairGeometry(lite,style),24,cloth,false));
   const shorts=batch(sculpt([[0,.098,.104],[.054,.102,.111],[.19,.115,.122],[.267,.101,.12],[.29,.04,.05]],n),48);
@@ -89,7 +92,7 @@ export function squadRenderer(scene:T.Scene,kits:string[],lite:boolean,overcast:
   const boot=batch(sculpt([[0,.064,.142],[.033,.069,.148],[.068,.068,.134,.012],[.107,.059,.087,.044],[.133,.048,.052,.064],[.138,0,0,.064]],n),48);
   const tube=batch(sculpt([[-.5,.30,.34],[-.43,.41,.42],[-.26,.49,.48],[.02,.52,.52],[.26,.49,.49],[.43,.40,.42],[.5,.31,.33]],lite?8:12),300);
   const detail=batch(new T.SphereGeometry(.5,lite?8:12,lite?5:8),500);
-  const root=new T.Object3D(),joint=new T.Object3D(),headJoint=new T.Object3D(),local=new T.Object3D(),colour=new T.Color();
+  const root=new T.Object3D(),joint=new T.Object3D(),headJoint=new T.Object3D(),local=new T.Object3D();
   let looks:Appearance[]=[],numbers:number[]=[];
   let repaint=true;
   const cache=new Map<string,T.Color>();
@@ -121,18 +124,15 @@ export function squadRenderer(scene:T.Scene,kits:string[],lite:boolean,overcast:
     const active=f.team.find(a=>a.p.id===f.focus);
     for(const [index,a] of f.team.entries()){
       const look=looks[index];
-      const shirt=a.keeper?(a.home?'#ffbf2c':'#27edc1'):kits[a.home?0:1];
-      const dark=colour.set(shirt).getHSL(hsl).l<.58;
-      const accent=dark?'#f7faff':'#121b34';
-      const trim=a.keeper?'#12223e':dark?'#eef0f3':'#182439';
+      const profile=(a.keeper?keeperProfiles:profiles)[a.home?0:1];
+      const {shirt,ink:accent,trim}=profile;
       const {skin,boot:boots,hair:style}=look;
       if(fresh){
         const number=numbers[index];
         cells.setXY(index,(index%4)/4,1-(1+Math.floor(index/4))/6);
         g.save();g.translate(index%4*512,Math.floor(index/4)*1024/6);
         g.fillStyle=shirt;g.fillRect(0,0,512,171);
-        const club=a.p.team??a.p.ext??(a.home?'HOME':'AWAY');
-        const pattern=visualHash(club+':kit-v1')%5;
+        const pattern=profile.pattern;
         g.fillStyle='#00000015';
         if(pattern===0)for(let i=0;i<512;i+=64)g.fillRect(i,0,27,171);
         if(pattern===1)for(let i=0;i<171;i+=36)g.fillRect(0,i,512,13);
@@ -162,7 +162,7 @@ export function squadRenderer(scene:T.Scene,kits:string[],lite:boolean,overcast:
         g.font='bold 17px sans-serif';g.fillText(a.p.ln.toUpperCase(),256,51,114);
         for(const x of [0,512]){
           g.fillRect(x-68,72,136,3);
-          g.font='800 16px sans-serif';g.fillText(String(club).slice(0,4).toUpperCase(),x,101,80);
+          g.font='800 16px sans-serif';g.fillText(profile.label,x,101,80);
           const cx=x+34;g.beginPath();g.moveTo(cx-10,40);g.lineTo(cx+10,40);g.lineTo(cx+9,55);g.lineTo(cx,62);g.lineTo(cx-9,55);g.closePath();g.fill();
           g.fillStyle=shirt;g.font='900 8px sans-serif';g.fillText('FG',cx,51,13);g.fillStyle=accent;
         }
@@ -241,7 +241,6 @@ export function squadRenderer(scene:T.Scene,kits:string[],lite:boolean,overcast:
       const shadow=projected[i];if(shadow){shadow.count=m.count;shadow.visible=m.visible}
     }
   }
-  const hsl={h:0,s:0,l:0};
   return {draw,
     dispose(){
       for(const m of batches){m.geometry.dispose();m.dispose()}

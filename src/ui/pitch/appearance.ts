@@ -38,3 +38,25 @@ export function shirtNumbers(team:ReadonlyArray<{p:Pick<Player,'id'|'num'>;home:
   }
   return out;
 }
+
+export type KitIdentity={id:string;primary:string;secondary:string;short?:string};
+const validHex=(s:string)=>/^#[0-9a-f]{6}$/i.test(s);
+function rgb(s:string){return [1,3,5].map(i=>parseInt(s.slice(i,i+2),16))}
+function distance(a:string,b:string){const x=rgb(a),y=rgb(b);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])}
+export function kitProfile(shirt:string,team?:KitIdentity,home=true){
+  const key=team?.id??(home?'HOME':'AWAY')+shirt;
+  const color=validHex(shirt)?shirt:'#294a78';
+  const [r,g,b]=rgb(color),bright=(r*.2126+g*.7152+b*.0722)>153;
+  const ink=bright?'#182439':'#f7faff';
+  const secondary=team?.secondary;
+  const trim=secondary&&validHex(secondary)&&distance(color,secondary)>95?secondary:ink;
+  return {key,shirt:color,ink,trim,pattern:visualHash(key+':kit-v1')%5,label:(team?.short??team?.id??'FGM').slice(0,5).toUpperCase()};
+}
+export function keeperColors(home:string,away:string):[string,string]{
+  const a=validHex(home)?home:'#ffffff',b=validHex(away)?away:'#182439';
+  const colors=['#ffbf2c','#27edc1','#e95ca4','#9bbf3a','#f47935','#5b66d8','#242638'];
+  const score=(c:string,other?:string)=>Math.min(distance(c,a),distance(c,b),other?distance(c,other):Infinity);
+  const x=colors.reduce((best,c)=>score(c)>score(best)?c:best,colors[0]);
+  const y=colors.filter(c=>c!==x).reduce((best,c)=>score(c,x)>score(best,x)?c:best,colors.find(c=>c!==x)!);
+  return [x,y];
+}

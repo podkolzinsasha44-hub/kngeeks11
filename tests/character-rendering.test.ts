@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {appearance,shirtNumbers} from '../src/ui/pitch/appearance';
+import {appearance,shirtNumbers,kitProfile,keeperColors} from '../src/ui/pitch/appearance';
 import {faceGeometry,hairGeometry} from '../src/ui/pitch/characterGeometry';
 
 describe('procedural footballer visuals',()=>{
@@ -21,6 +21,12 @@ describe('procedural footballer visuals',()=>{
   it('keeps real shirt numbers and assigns distinct fallbacks per side',()=>{
     const a=[{p:{id:1,num:17},home:true,keeper:false},{p:{id:2,num:17},home:true,keeper:false},{p:{id:3,num:null},home:true,keeper:true},{p:{id:4,num:17},home:false,keeper:false}];
     const n=shirtNumbers(a);expect(n).toEqual([17,2,1,17]);
+  });
+  it('uses the actual team palette consistently and separates goalkeeper colours',()=>{
+    const t={id:'SPA',primary:'#cc1122',secondary:'#ffffff',short:'SPA'};
+    expect(kitProfile(t.primary,t)).toMatchObject({key:'SPA',shirt:'#cc1122',trim:'#ffffff',label:'SPA'});
+    expect(kitProfile(t.primary,t).pattern).toBe(kitProfile('#ffffff',t,false).pattern);
+    const [a,b]=keeperColors('#cc1122','#ffffff');expect(a).not.toBe(b);expect([a,b]).not.toContain('#ffffff');
   });
   it('builds finite indexed face/scalp geometry and a cheaper lite tier',()=>{
     for(const lite of [true,false])for(const geo of [faceGeometry(lite,.91),faceGeometry(lite,1.09),...([1,2,3,4].map(s=>hairGeometry(lite,s)))]){
