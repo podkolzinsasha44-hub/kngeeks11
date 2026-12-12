@@ -108,6 +108,7 @@ function useShortcuts() {
     const h = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (e.ctrlKey || e.metaKey || e.altKey || el?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (document.querySelector('.gameplay')) return; // match owns keyboard input
       const nav = useNav.getState();
       const g = useGame.getState();
       if (e.key === 'Escape') {

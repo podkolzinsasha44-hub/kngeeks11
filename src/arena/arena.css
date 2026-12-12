@@ -489,3 +489,16 @@
     padding-inline: 7px;
   }
 }
+
+/* PC guidance; touch controls stay available on hybrid devices. */
+.gameplay .keyboardHelp { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .gameplay .keyboardHelp {
+    position: absolute; z-index: 2; display: grid; gap: 5px;
+    left: max(20px, env(safe-area-inset-left)); bottom: max(140px, calc(env(safe-area-inset-bottom) + 125px));
+    padding: 9px 12px; border-radius: 12px; background: #0a1626ed;
+    border: 1px solid #ffffff25; color: #eaf1f8; font-size: 12px;
+    pointer-events: none;
+  }
+  .keyboardHelp kbd { font: 650 11px Inter, system-ui, sans-serif; color: #b7e5ff; }
+}

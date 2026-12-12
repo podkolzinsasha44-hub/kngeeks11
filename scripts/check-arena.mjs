@@ -82,6 +82,28 @@ try {
   await click('Продолжить');
   await click('К составу');
   console.log('play OK');
+  // Desktop keyboard smoke, separate context with no touch emulation.
+  const desktop = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  desktop.on('pageerror', e => { console.error(e); process.exitCode = 1; });
+  try {
+    await desktop.goto(root + '?arena=1');
+    await desktop.getByRole('button', { name: 'Матч 3D ›', exact: true }).click();
+    await desktop.locator('.playHUD').filter({ hasText: /:/ }).waitFor();
+    await desktop.locator('.keyboardHelp').waitFor({ state: 'visible' });
+    await desktop.keyboard.down('w');
+    await desktop.keyboard.down('Shift');
+    await desktop.waitForFunction(() => document.querySelector('.joystick span')?.style.transform.includes('-32px'));
+    await desktop.keyboard.up('Shift');
+    await desktop.keyboard.up('w');
+    await desktop.waitForFunction(() => document.querySelector('.joystick span')?.style.transform === 'translate(0px, 0px)');
+    for (const key of ['q', 'e', 'f', 'c']) await desktop.keyboard.press(key);
+    await desktop.keyboard.press('Escape');
+    await desktop.getByRole('button', { name: 'Продолжить', exact: true }).waitFor();
+    await desktop.keyboard.press('p');
+    await desktop.getByRole('button', { name: 'Пауза', exact: true }).waitFor();
+    await desktop.getByRole('button', { name: 'К составу', exact: true }).click();
+    console.log('keyboard OK');
+  } finally { await desktop.close(); }
   await page.goto(root + '?benchmark=1');
   await click('Запустить тест');
   await page.locator('textarea').waitFor({ timeout: 90000 });

@@ -8,6 +8,7 @@ import { stadium } from '../ui/pitch/stadium';
 import type { KitIdentity } from '../ui/pitch/appearance';
 
 import {interpolate} from './interpolate';
+import { MatchKeyboard, matchBinding } from './keyboard';
 export function Play({
   live,
   home,
@@ -34,7 +35,20 @@ export function Play({
   const knob = useRef<HTMLSpanElement>(null),
     finger = useRef<number | null>(null),
     held = useRef(new Map<number, number>()).current;
+  const keyboard = useRef(new MatchKeyboard()).current;
+  const touch = useRef({ x: 0, z: 0, sprint: false }).current;
+  const syncInput = () => {
+    const keys = keyboard.movement();
+    const moving = keys.x !== 0 || keys.z !== 0;
+    pad.x = moving ? keys.x : touch.x;
+    pad.z = moving ? keys.z : touch.z;
+    pad.sprint = keys.sprint || touch.sprint;
+    if (knob.current) knob.current.style.transform = 'translate(' + pad.x * 32 + 'px,' + pad.z * 32 + 'px)';
+  };
   const reset = () => {
+    keyboard.clear();
+    touch.x = touch.z = 0;
+    touch.sprint = false;
     pad.x = pad.z = 0;
     pad.sprint = pad.switch = false;
     pad.command = undefined;
@@ -44,6 +58,48 @@ export function Play({
   };
   const state = useRef({ paused, ai });
   state.current = { paused, ai };
+  const pauseCallback = useRef(onPause);
+  pauseCallback.current = onPause;
+  const togglePause = () => {
+    if (live.done) return;
+    reset();
+    const next = !state.current.paused;
+    state.current.paused = next;
+    if (next) pauseCallback.current?.();
+    pause(next);
+  };
+  useEffect(() => {
+    if (error || live.done) return;
+    const editable = (e: KeyboardEvent) => e.target instanceof Element &&
+      !!e.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
+    const down = (e: KeyboardEvent) => {
+      const action = matchBinding(e.code);
+      if (!action || editable(e) || e.ctrlKey || e.metaKey || e.altKey || live.done) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.repeat) return;
+      if (action === 'pause') { togglePause(); return; }
+      if (action === 'camera') { wide.current = !wide.current; return; }
+      if (state.current.paused || state.current.ai) return;
+      if (keyboard.down(e.code, performance.now()) === 'switch') pad.switch = true;
+      syncInput();
+    };
+    const up = (e: KeyboardEvent) => {
+      if (!matchBinding(e.code)) return;
+      if (!editable(e)) { e.preventDefault(); e.stopPropagation(); }
+      const command = keyboard.up(e.code, performance.now());
+      if (!state.current.paused && !state.current.ai && !live.done && command)
+        pad.command = { ...command, expires: field.ticks + 7 };
+      syncInput();
+    };
+    window.addEventListener('keydown', down, true);
+    window.addEventListener('keyup', up, true);
+    return () => {
+      window.removeEventListener('keydown', down, true);
+      window.removeEventListener('keyup', up, true);
+      reset();
+    };
+  }, [live, error]);
   useEffect(() => {
     const el = canvas.current!;
     let scene: ReturnType<typeof stadium>;
@@ -64,7 +120,7 @@ export function Play({
       reset();
       last = 0;
       state.current.paused = true;
-      pause(true);onPause?.();
+      pause(true);pauseCallback.current?.();
     };
     const lost = () => {
       stop();
@@ -132,9 +188,9 @@ export function Play({
       z = e.clientY - b.top - b.height / 2,
       r = Math.hypot(x, z),
       f = r < 6 ? 0 : Math.min(1, (r - 6) / 32) / r;
-    pad.x = x * f;
-    pad.z = z * f;
-    knob.current!.style.transform = 'translate(' + pad.x * 32 + 'px,' + pad.z * 32 + 'px)';
+    touch.x = x * f;
+    touch.z = z * f;
+    syncInput();
   };
   return (
     <div className="gameplay">
@@ -151,16 +207,14 @@ export function Play({
             <button
               onClick={() => {
                 reset();
+                state.current.ai = !ai;
                 watch(!ai);
               }}
             >
               {ai ? 'Управлять' : 'Авто'}
             </button>
             <button
-              onClick={() => {
-                reset();
-                if(!paused)onPause?.();pause(!paused);
-              }}
+              onClick={togglePause}
             >
               {paused ? 'Продолжить' : 'Пауза'}
             </button>
@@ -194,14 +248,20 @@ export function Play({
               onLostPointerCapture={(e) => {
                 if (e.pointerId === finger.current) {
                   finger.current = null;
-                  pad.x = pad.z = 0;
-                  knob.current!.style.transform = '';
+                  touch.x = touch.z = 0;
+                  syncInput();
                 }
               }}
               onPointerCancel={reset}
             >
               <span ref={knob} />
             </button>
+            <div className="keyboardHelp" aria-label="Управление с клавиатуры">
+              <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Движение</span>
+              <span><kbd>Shift</kbd> Рывок · <kbd>Q</kbd> Смена</span>
+              <span><kbd>E</kbd> / <kbd>Space</kbd> Пас · <kbd>F</kbd> Удар</span>
+              <span><kbd>C</kbd> Камера · <kbd>Esc</kbd> / <kbd>P</kbd> Пауза</span>
+            </div>
             <div className="padKeys">
               {(['switch', 'shot', 'pass', 'sprint'] as const).map((k, i) => (
                 <button
@@ -209,7 +269,7 @@ export function Play({
                   onPointerDown={(e) => {
                     e.currentTarget.setPointerCapture(e.pointerId);
                     held.set(e.pointerId, performance.now());
-                    if (k === 'sprint') pad.sprint = true;
+                    if (k === 'sprint') { touch.sprint = true; syncInput(); }
                     if (k === 'switch') pad.switch = true;
                   }}
                   onPointerUp={(e) => {
@@ -221,12 +281,12 @@ export function Play({
                         expires: field.ticks + 7,
                       };
                     held.delete(e.pointerId);
-                    if (k === 'sprint') pad.sprint = false;
+                    if (k === 'sprint') { touch.sprint = false; syncInput(); }
                   }}
                   onPointerCancel={reset}
                   onLostPointerCapture={(e) => {
                     held.delete(e.pointerId);
-                    if (k === 'sprint') pad.sprint = false;
+                    if (k === 'sprint') { touch.sprint = false; syncInput(); }
                   }}
                 >
                   {['Смена', 'Удар', 'Пас', 'Рывок'][i]}
