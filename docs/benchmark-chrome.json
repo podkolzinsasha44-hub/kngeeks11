@@ -1,0 +1,300 @@
+{
+  "version": 1,
+  "build": "a73dc025",
+  "note": "",
+  "viewport": [
+    844,
+    390
+  ],
+  "seed": 42,
+  "requestedFPS": 60,
+  "long": false,
+  "profile": "Performance",
+  "backend": "WebGL2",
+  "camera": "TV",
+  "weather": "clear",
+  "contextLost": false,
+  "isolated": false,
+  "shared": false,
+  "simd": true,
+  "gpuMs": null,
+  "memory": null,
+  "reason": "GPU timing and retained memory not instrumented",
+  "errors": [],
+  "scenes": [
+    {
+      "mode": "watch",
+      "initMs": 253.19999999925494,
+      "n": 826,
+      "min": 4.481999999999971,
+      "median": 6.099999999998545,
+      "p95": 6.200000000000728,
+      "p99": 6.399999999999636,
+      "max": 6.399999999999636,
+      "elapsed": 5004.182000000001,
+      "fps": 165.06194219155097,
+      "overBudget": 0,
+      "missedEstimate": 0,
+      "submitMs": {
+        "n": 826,
+        "min": 0.09999999962747097,
+        "median": 0.2999999998137355,
+        "p95": 0.40000000037252903,
+        "p99": 0.5,
+        "max": 1.599999999627471
+      },
+      "stepBatchMs": {
+        "n": 826,
+        "min": 0,
+        "median": 0,
+        "p95": 0,
+        "p99": 0.10000000055879354,
+        "max": 0.5
+      },
+      "ticks": 150,
+      "players": 22,
+      "calls": 39,
+      "triangles": 37162,
+      "textures": 6,
+      "resolution": [
+        844,
+        390
+      ]
+    },
+    {
+      "mode": "commands",
+      "initMs": 245.29999999981374,
+      "n": 826,
+      "min": 5.799999999999272,
+      "median": 6.099999999998545,
+      "p95": 6.200000000000728,
+      "p99": 6.299999999999272,
+      "max": 6.5,
+      "elapsed": 5005.799999999999,
+      "fps": 165.00859003555877,
+      "overBudget": 0,
+      "missedEstimate": 0,
+      "submitMs": {
+        "n": 826,
+        "min": 0.09999999962747097,
+        "median": 0.2999999998137355,
+        "p95": 0.40000000037252903,
+        "p99": 0.5,
+        "max": 0.7000000001862645
+      },
+      "stepBatchMs": {
+        "n": 826,
+        "min": 0,
+        "median": 0,
+        "p95": 0,
+        "p99": 0.10000000055879354,
+        "max": 0.20000000018626451
+      },
+      "ticks": 150,
+      "players": 22,
+      "calls": 38,
+      "triangles": 37066,
+      "textures": 6,
+      "resolution": [
+        844,
+        390
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "backend": "inline",
+      "iteration": 0,
+      "seasonMs": 22.899999999441206,
+      "wallMs": 89
+    },
+    {
+      "backend": "ts",
+      "iteration": 0,
+      "rust": false,
+      "wallMs": 86.59999999962747,
+      "initMs": 0,
+      "computeMs": 78.79999999981374,
+      "seasonMs": 7.199999999254942,
+      "seasonBytes": 39296,
+      "equal": true
+    },
+    {
+      "backend": "wasm",
+      "iteration": 0,
+      "rust": true,
+      "wallMs": 60.19999999925494,
+      "initMs": 1.8999999994412065,
+      "computeMs": 59.299999999813735,
+      "seasonMs": 4.6000000005587935,
+      "seasonBytes": 39296,
+      "equal": true
+    },
+    {
+      "backend": "inline",
+      "iteration": 1,
+      "seasonMs": 16.600000000558794,
+      "wallMs": 71.40000000037253
+    },
+    {
+      "backend": "wasm",
+      "iteration": 1,
+      "rust": true,
+      "wallMs": 55.200000000186265,
+      "initMs": 0,
+      "computeMs": 54.200000000186265,
+      "seasonMs": 2.599999999627471,
+      "seasonBytes": 39296,
+      "equal": true
+    },
+    {
+      "backend": "ts",
+      "iteration": 1,
+      "rust": false,
+      "wallMs": 58.799999999813735,
+      "initMs": 0,
+      "computeMs": 58.200000000186265,
+      "seasonMs": 7.599999999627471,
+      "seasonBytes": 39296,
+      "equal": true
+    },
+    {
+      "backend": "inline",
+      "iteration": 2,
+      "seasonMs": 16.299999999813735,
+      "wallMs": 72.5
+    },
+    {
+      "backend": "ts",
+      "iteration": 2,
+      "rust": false,
+      "wallMs": 59.5,
+      "initMs": 0,
+      "computeMs": 58.700000000186265,
+      "seasonMs": 5.5,
+      "seasonBytes": 39296,
+      "equal": true
+    },
+    {
+      "backend": "wasm",
+      "iteration": 2,
+      "rust": true,
+      "wallMs": 56.09999999962747,
+      "initMs": 0,
+      "computeMs": 55,
+      "seasonMs": 2.699999999254942,
+      "seasonBytes": 39296,
+      "equal": true
+    },
+    {
+      "backend": "inline",
+      "iteration": 3,
+      "seasonMs": 16.90000000037253,
+      "wallMs": 74.1000000005588
+    },
+    {
+      "backend": "wasm",
+      "iteration": 3,
+      "rust": true,
+      "wallMs": 56.40000000037253,
+      "initMs": 0,
+      "computeMs": 55.40000000037253,
+      "seasonMs": 2.7000000001862645,
+      "seasonBytes": 39296,
+      "equal": true
+    },
+    {
+      "backend": "ts",
+      "iteration": 3,
+      "rust": false,
+      "wallMs": 59.09999999962747,
+      "initMs": 0,
+      "computeMs": 58.40000000037253,
+      "seasonMs": 5.300000000745058,
+      "seasonBytes": 39296,
+      "equal": true
+    }
+  ],
+  "raf": {
+    "n": 331,
+    "min": 5.7999999999999545,
+    "median": 6.099999999999909,
+    "p95": 6.200000000000273,
+    "p99": 6.400000000000091,
+    "max": 6.400000000000091,
+    "elapsed": 2005.8999999999999,
+    "fps": 165.01321102746897,
+    "overBudget": 0,
+    "missedEstimate": 0
+  },
+  "webGPUAdapter": true,
+  "days": {
+    "weekMs": 187.6000000005588,
+    "days": 7,
+    "season": 2026,
+    "date": "2026-07-20",
+    "wallMs": 187.6000000005588
+  },
+  "warm": {
+    "inline": {
+      "n": 3,
+      "min": 71.40000000037253,
+      "median": 72.5,
+      "p95": 74.1000000005588,
+      "p99": 74.1000000005588,
+      "max": 74.1000000005588
+    },
+    "ts": {
+      "n": 3,
+      "min": 58.799999999813735,
+      "median": 59.09999999962747,
+      "p95": 59.5,
+      "p99": 59.5,
+      "max": 59.5
+    },
+    "wasm": {
+      "n": 3,
+      "min": 55.200000000186265,
+      "median": 56.09999999962747,
+      "p95": 56.40000000037253,
+      "p99": 56.40000000037253,
+      "max": 56.40000000037253
+    }
+  },
+  "longTasks": 7,
+  "wallMs": 14511.900000000373,
+  "resources": [
+    [
+      "index-2X5m8JkZ.js",
+      308377
+    ],
+    [
+      "lineup-45M1XjKQ.js",
+      4391
+    ],
+    [
+      "workbox-window.prod.es5-Bd17z0YL.js",
+      2199
+    ],
+    [
+      "Benchmark-BQtiKDKG.js",
+      3956
+    ],
+    [
+      "world.json",
+      649561
+    ],
+    [
+      "office.worker-Dows4jHd.js",
+      0
+    ],
+    [
+      "days.worker-BhiAPVJ0.js",
+      0
+    ],
+    [
+      "stadium-CxRF4uJq.js",
+      128812
+    ]
+  ]
+}
