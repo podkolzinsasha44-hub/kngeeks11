@@ -100,6 +100,7 @@ interface Side {
 export type FieldSide = Pick<LiveSide,'tactic'> & {form?:Lineup['form']; on: Pick<OnPitch,'p'|'slot'|'cond'>[]};
 export interface Attempt {
   film?: Frame[];
+  deflection?: string;
   minute: number;
   home: boolean;
   shooter: number;
@@ -526,7 +527,7 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
     shotsMap.push({team:att.in.id,x:s.x/105+.5,y:s.z/68+.5,goal:s.outcome==='goal',xg:s.xg});
     recordShot(att,m,s.shooter,false);
     const attempt=attempts[attempts.length-1];
-    attempt.outcome=s.outcome;attempt.film=s.film;
+    attempt.outcome=s.outcome;attempt.film=s.film;attempt.deflection=s.deflection;
     if(s.outcome!=='miss')att.onT++;
     if(s.outcome==='goal'){
       const assist=att.on.find(r=>r.p.id===s.passer);
@@ -536,7 +537,7 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
     }else if(s.outcome==='save'&&keeper){
       keeper.st.sv++;
       ev({m,type:'save',team:dfn.in.id,players:[keeper.p.id,s.shooter],text:nm(keeper.p)+' отражает удар'});
-    }else ev({m,type:'chance',team:att.in.id,players:[s.shooter],text:nm(shooter.p)+' бьёт мимо'});
+    }else ev({m,type:'chance',team:att.in.id,players:[s.shooter],text:s.deflection?s.deflection+' · '+nm(shooter.p):nm(shooter.p)+' бьёт мимо'});
   });
   const minuteEnd = () => {
     if (box) return;

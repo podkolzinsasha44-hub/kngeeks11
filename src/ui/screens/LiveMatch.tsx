@@ -39,6 +39,7 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
   const H = club(L, g.h), A = club(L, g.a);
   const [field,setShow]=useState(true);
   const [full,expand]=useState(false);
+  const [clean,hideControls]=useState(false);
   const [ready,setReady]=useState(false);
   const pitch=live.field!;
   const controls=live.view(home),me=controls;
@@ -88,7 +89,7 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
   const shown=useMemo(()=>live.events.slice(0,count),[live,count]);
   const events = useMemo(() => [...shown].reverse(), [shown]);
   return (
-    <div className={"match-room absolute inset-0 flex flex-col"+(full?" expanded":"")}>
+    <div className={"match-room absolute inset-0 flex flex-col"+(full?" expanded":"")+(full&&clean&&!paused?" clean":"")}>
       <div className="absolute inset-0 opacity-70 pointer-events-none" style={{ background: `linear-gradient(100deg, color-mix(in oklab, ${H.primary} 45%, transparent), transparent 45%, transparent 55%, color-mix(in oklab, ${A.primary} 45%, transparent))` }} />
       <header className="relative pt-safe px-2 shrink-0">
         <div className="flex items-center h-12">
@@ -116,7 +117,7 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
       </header>
 
       <div className={field?'tv-stage':'relative flex flex-col flex-1 min-h-0'}>
-        {field && <TV H={H} A={A} clip={null} pitch={pitch} paused={paused} onEnd={()=>{}} onReady={()=>setReady(true)} onFail={()=>{setShow(false);expand(false);toast('3D недоступно · открыта лента','good')}} expand={()=>expand(!full)} full={full} score={interval?'Перерыв · '+score.join(' : '):H.short+' '+score.join(' : ')+' '+A.short+'   '+clock}/>}
+        {field && <TV H={H} A={A} clip={null} pitch={pitch} paused={paused} onEnd={()=>{}} onReady={()=>setReady(true)} onFail={()=>{setShow(false);expand(false);toast('3D недоступно · открыта лента','good')}} expand={()=>{expand(!full);hideControls(false)}} full={full} score={score.join(' – ')} clock={interval?'Перерыв':clock} onField={()=>hideControls(v=>!v)}/>}
       <div className="relative scroll flex-1 px-4">
         {interval && (
           <Card className="mt-1 mb-2 border-warn/40">

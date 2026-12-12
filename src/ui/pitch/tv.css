@@ -32,3 +32,23 @@
 }
 .tv canvas.radar {position:absolute;inset:auto max(14px,env(safe-area-inset-right)) 12px auto;width:clamp(92px,14vw,142px);height:auto;z-index:2;pointer-events:none;background:#071e1cab;opacity:.87}
 @media (orientation:portrait){.tv canvas.radar {bottom:54px}.tv-top button{font-size:11px;padding-inline:7px}.tv-top strong{font-size:11px}}
+.hide-chrome {position:absolute;inset:0;z-index:1;touch-action:manipulation}
+.tv-top .bug {margin-right:auto;display:flex;align-items:stretch;overflow:hidden;padding:0;line-height:30px;font-size:13px;border-radius:6px;box-shadow:0 2px 6px #0004;background:#091425eb;letter-spacing:.025em}
+.bug time {padding:0 9px;background:#bdfaea;color:#092339}
+.bug em {margin:0 7px;border-bottom:3px solid;font-style:normal;line-height:27px}
+.bug b {background:#fff1;padding:0 8px}
+.expanded .tv-info {inset-inline-start:max(14px,env(safe-area-inset-left));bottom:14px;max-width:60%;gap:0;block-size:30px;background:#061322d9;border-radius:5px;overflow:hidden;inline-size:max-content;padding-right:11px}
+.expanded .tv-info b {border-radius:0;height:100%;margin-right:9px}
+.expanded .tv-top {top:12px}
+.expanded.clean .tv-top button,.match-room.expanded.clean>div.glass-strong {display:none}
+@media (orientation:landscape) and (min-width:660px){
+  .expanded .tv canvas.radar {right:auto;left:50%;transform:translateX(-50%);bottom:9px;opacity:.76}
+  .expanded .tv-info {max-width:38%}
+}
+@media(max-width:440px){
+  .tv-top .bug {font-size:10px;letter-spacing:0}
+  .bug time,.bug b{padding-inline:4px}
+  .bug em{margin-inline:4px}
+  .expanded .tv-top{gap:3px;inset-inline:4px}
+  .expanded .tv-top button{font-size:10px;padding-inline:5px}
+}

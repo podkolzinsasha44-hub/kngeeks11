@@ -31,24 +31,42 @@ function drawRadar(el:HTMLCanvasElement,frame:Frame,colors:string[]){
   ctx.fillStyle='#ffed60';ctx.fillRect(101+frame.ball.x*2,64+frame.ball.z*2,8,8);
 }
 
-export function TV({clip,H,A,rate=1,paused=false,onEnd,replay=false,pitch,onReady,onFail,expand,full,score}:{
-  pitch?:Field;onReady?:()=>void;onFail?:()=>void;expand?:()=>void;full?:boolean;score?:string;
+// The match stores 15 samples per second. Interpolate between them for display,
+// preserving contact frames and avoiding a blend through a restart or substitution.
+function replayFrame(film:Frame[],time:number){
+  const i=Math.floor(time),a=film[i],b=film[i+1],u=time-i;
+  if(!b||!u||a.team.length!==b.team.length||Math.hypot(a.ball.x-b.ball.x,a.ball.z-b.ball.z)>4)return a;
+  const mix=(l:number,r:number)=>l+(r-l)*u;
+  const ball={x:mix(a.ball.x,b.ball.x),y:mix(a.ball.y,b.ball.y),z:mix(a.ball.z,b.ball.z)};
+  const team=a.team.map((p,j)=>{
+    const q=b.team[j];
+    if(p.p.id!==q.p.id)return p;
+    const turn=q.angle-p.angle;
+    return {...p,x:mix(p.x,q.x),z:mix(p.z,q.z),angle:p.angle+u*Math.atan2(Math.sin(turn),Math.cos(turn)),
+      kick:mix(p.kick,q.kick),speed:mix(p.speed,q.speed),stride:mix(p.stride,q.stride),dive:mix(p.dive,q.dive),fall:mix(p.fall,q.fall)};
+  });
+  return {...a,team,ball,time:mix(a.time,b.time)};
+}
+
+export function TV({clip,H,A,rate=1,paused=false,onEnd,replay=false,pitch,onReady,onFail,expand,full,score,clock,onField}:{
+  pitch?:Field;onReady?:()=>void;onFail?:()=>void;expand?:()=>void;full?:boolean;score?:string;clock?:string;onField?:()=>void;
   clip:Sequence|null;H:Team;A:Team;rate?:number;paused?:boolean;onEnd:()=>void;replay?:boolean;
 }){
   const canvas=useRef<HTMLCanvasElement>(null);
   const radar=useRef<HTMLCanvasElement>(null);
   const title=useRef<HTMLSpanElement>(null);
-  const [wide,setWide]=useState(false);
+  const [camera,setCamera]=useState(0);
+  const wide=camera===1,close=camera===2;
   const [error,setError]=useState(false);
   const lite=useEffects(s=>s.lite);
-  const state=useRef({clip,rate,paused,onEnd,wide});
+  const state=useRef({clip,rate,paused,onEnd,wide,close});
   const colors=kits(H.primary,A.primary);
-  useEffect(()=>{state.current={clip,rate,paused,onEnd,wide}});
+  useEffect(()=>{state.current={clip,rate,paused,onEnd,wide,close}});
   useEffect(()=>{
     const el=canvas.current!;
     let disposed=false,frame=0,scene:ReturnType<typeof import('./stadium').stadium>|undefined;
     let active:Sequence|null=null,time=0,last=0,ended=false,dirty=true;
-    let lastWide=false,previousMap=-Infinity,slow=0;
+    let lastWide=false,lastClose=false,previousMap=-Infinity,slow=0;
     const fail=()=>{cancelAnimationFrame(frame);setError(true);onFail?.()};
     const resize=new ResizeObserver(()=>{dirty=true});
     resize.observe(el);
@@ -59,7 +77,7 @@ export function TV({clip,H,A,rate=1,paused=false,onEnd,replay=false,pitch,onRead
       frame=requestAnimationFrame(step);
       if((!c&&!pitch)||document.hidden){last=0;return}
       if(active!==c){active=c;time=0;last=0;ended=false;dirty=true}
-      if(s.wide!==lastWide){lastWide=s.wide;dirty=true}
+      if(s.wide!==lastWide||s.close!==lastClose){lastClose=s.close;lastWide=s.wide;dirty=true}
       if((s.paused||ended)&&!dirty){last=0;return}
       if(last && ms-last<(lite?40:30) && !dirty)return;
       // Reduce fill rate only after sustained missed frames, ignoring pauses.
@@ -72,8 +90,8 @@ export function TV({clip,H,A,rate=1,paused=false,onEnd,replay=false,pitch,onRead
         const length=film?film.length-1:0;
         if(last&&!s.paused&&film)time=Math.min(length,time+Math.min(120,ms-last)*.015);
         last=ms;dirty=false;
-        const pose=pitch?pitch.frame():film![Math.floor(time)];
-        try{scene.renderFrame(pose,s.wide)}catch{fail();return}
+        const pose=pitch?pitch.frame():replayFrame(film!,time);
+        try{scene.renderFrame(pose,s.wide,s.close)}catch{fail();return}
         if(radar.current&&ms-previousMap>90){
           previousMap=ms;drawRadar(radar.current,pose,colors);
         }
@@ -86,7 +104,7 @@ export function TV({clip,H,A,rate=1,paused=false,onEnd,replay=false,pitch,onRead
       if(!c)return;
       if(last&&!s.paused)time=Math.min(c.length,time+Math.min(120,ms-last)*s.rate/1000);
       last=ms;dirty=false;
-      try{scene.draw(c,time,s.wide)}catch{fail();return}
+      try{scene.draw(c,time,s.wide,s.close)}catch{fail();return}
       const b=sample(c,time);
       const outcome=c.attempt && time>=c.impact ? c.attempt.outcome : undefined;
       const text=outcome==='goal'?'ГОЛ!':outcome==='save'?'Сейв':outcome==='miss'?'Мимо':c.attempt?.penalty?'Пенальти':b.flight>0?'Удар':b.passing?(c.cross && b.owner===c.route[1]?'Навес':'Пас'):'В атаке';
@@ -106,13 +124,14 @@ export function TV({clip,H,A,rate=1,paused=false,onEnd,replay=false,pitch,onRead
 
   return <div className="tv">
     <canvas ref={canvas} aria-label="Поле и игроки в 3D"/>
+    {full&&!paused&&<button className="hide-chrome" aria-label="Скрыть или показать управление" onClick={onField}/>}
     {full&&!wide&&<canvas className="radar" ref={radar} width={210} height={136} aria-label="Расположение команд"/>}
-    <div className="tv-top">{full?<strong>{score}</strong>:<span><i style={{background:colors[0]}}/>{H.short} · {A.short}<i style={{background:colors[1]}}/></span>}
+    <div className="tv-top">{full?<strong className="bug"><time>{clock}</time><em style={{borderColor:colors[0]}}>{H.short}</em><b>{score}</b><em style={{borderColor:colors[1]}}>{A.short}</em></strong>:<span><i style={{background:colors[0]}}/>{H.short} · {A.short}<i style={{background:colors[1]}}/></span>}
       {expand&&<button onClick={expand}>{full?"Свернуть":"На весь экран"}</button>}
-      <button onClick={()=>setWide(!wide)} aria-pressed={wide}>{wide?'Общий план':'ТВ-камера'}</button>
+      <button onClick={()=>setCamera((camera+1)%3)}>{wide?'Общий план':close?'У поля':'ТВ-камера'}</button>
     </div>
     {error?<div className="tv-error">3D недоступно · матч идёт в ленте</div>:<>
-      <div className="tv-info"><b>{replay?'ПОВТОР':paused?'ПАУЗА':'3D'}{clip?' · '+clip.minute+'′':''}</b><span ref={title}>Выход на поле</span></div>
+      <div className="tv-info"><b>{replay?'ПОВТОР':paused?'ПАУЗА':full?'LIVE':'3D'}{clip?' · '+clip.minute+'′':''}</b><span ref={title}>Выход на поле</span></div>
     </>}
   </div>;
 }
@@ -128,7 +147,7 @@ export function Highlights({shots,H,A,seed}:{shots:Attempt[];H:Team;A:Team;seed:
   if(!shots.length)return null;
   return <>
     <div className="tv-shots hscroll">{shots.map((a,i)=><button key={i} className={'press glass '+a.outcome} onClick={()=>play(a)}>
-      ▶ {a.minute}′ · {a.outcome==='goal'?'Гол':a.outcome==='save'?'Сейв':'Мимо'}
+      ▶ {a.minute}′ · {a.outcome==='goal'?'Гол':a.outcome==='save'?'Сейв':a.deflection??'Мимо'}
     </button>)}</div>
     <Sheet title="Повторы ударов" open={!!clip} onClose={()=>set(null)}>
       {clip && <><TV clip={clip} H={H} A={A} paused={paused} replay onEnd={()=>end(true)}/>

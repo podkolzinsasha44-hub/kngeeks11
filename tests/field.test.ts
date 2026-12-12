@@ -24,6 +24,8 @@ it('plays all 162000 steps at 1x, 3x and when finishing immediately, with identi
     expect(field.passes).toBeGreaterThan(100);
     expect(field.falls).toBeGreaterThan(0);
     expect(field.steals).toBeGreaterThan(0);
+    expect(field.rebounds).toBe(attempts.filter(a=>a.deflection).length);
+    expect(attempts.some(a=>a.deflection)).toBe(true);
     expect(attempts.length).toBe(r.shH+r.shA);
     expect(attempts.filter(x=>x.outcome==='goal').length).toBe(r.hs+r.as);
     expect(attempts.filter(x=>x.outcome!=='miss').length).toBe(r.onH+r.onA);
