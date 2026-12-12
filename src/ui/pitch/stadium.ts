@@ -1,7 +1,7 @@
 import {pitchCamera} from './camera';
 import { surface,rainfall } from './surface';
 import type { Weather } from '../../engine/football';
-import { squadRenderer } from './players';
+import { authoredSquad } from './authoredPlayers';
 import type { KitIdentity } from './appearance';
 import { stands,matchBall } from './stands';
 import type {Frame} from '../../engine/field';
@@ -108,7 +108,7 @@ export function stadium(canvas:HTMLCanvasElement,kits:string[],lite:boolean,sky:
     }
   }
   const releaseStands=stands(scene,kits,lite);
-  const squad=squadRenderer(scene,kits,lite,overcast,identities);
+  const squad=authoredSquad(scene,kits,lite,overcast,identities);
   const ad=document.createElement('canvas');
   ad.width=1024;ad.height=64;
   const ctx=ad.getContext('2d')!;
@@ -179,7 +179,6 @@ export function stadium(canvas:HTMLCanvasElement,kits:string[],lite:boolean,sky:
     shadows.count=0;
     const active=frame.team.find(r=>r.p.id===frame.focus);
     drops?.update(t);
-    squad.draw(frame);
     for(const a of frame.team){
       shadow(a.x+.16,a.z+.08,.63);
       if(a===active)ring.position.set(a.x,.046,a.z);
@@ -191,6 +190,7 @@ export function stadium(canvas:HTMLCanvasElement,kits:string[],lite:boolean,sky:
     scene.fog=wide?null:haze;
     camera.position.set(view.x,view.y,view.z);
     camera.lookAt(view.tx,view.ty,view.tz);
+    squad.draw(frame,camera);
     if(frame.celebrate||rippling){
       if(!rippling)impact=t;
       rippling=!!frame.celebrate;
@@ -206,7 +206,7 @@ export function stadium(canvas:HTMLCanvasElement,kits:string[],lite:boolean,sky:
     }
     renderer.render(scene,camera);
   }
-  return {draw,renderFrame,diagnostics:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,resolution:[canvas.width,canvas.height]}),reduceResolution(){
+  return {draw,renderFrame,diagnostics:()=>({authored:squad.isAuthored(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,resolution:[canvas.width,canvas.height]}),reduceResolution(){
     if(quality<=.85)return;
     quality=Math.max(.85,Math.min(quality,renderer.getPixelRatio())*.81);
     resize();

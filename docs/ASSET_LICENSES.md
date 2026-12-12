@@ -10,3 +10,6 @@
 |Рамки и интерфейс|Код проекта из index.css, liquid.css, PlayerCard.tsx и новые стили arena.css. Оригинальные скриншоты интерфейса сторонних игр не включены.|
 
 Не считать открытый URL доказательством лицензии. До стабильного релиза провести поисточниковую проверку. Внешние серверы при загрузке фотографий получают сетевой запрос. Сам отчёт benchmark никуда не отправляется.
+
+## Authored rig v2
+The two GLB files in public/characters are explicitly CC0 1.0 in the upstream asset README. They are derived from MakeHuman/MPFB CC0 data, not EA or commercial game data. Pinned upstream commit and blob IDs are recorded in public/characters/SOURCE.md. No upstream source code is imported. The generated kit overlays and synthetic appearance variations are original project code.

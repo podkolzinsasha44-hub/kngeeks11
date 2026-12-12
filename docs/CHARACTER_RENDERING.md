@@ -1,3 +1,20 @@
+# Character rendering · anatomical rig v2
+
+This version replaces the modular procedural mannequins with authored, continuous, skinned anatomical meshes from the CC0 character assets below. The previous renderer is retained only as a safe fallback while the files load or if loading fails. The fictional athlete base is not a real-player likeness and is not an EA asset.
+
+- Two local glTF binary assets, 3,491 triangles (low) and 7,385 (match); 53-bone rig and 15 baked animation clips. One shared template per tier; meshes/texture resources shared where possible. Each active player has an independent skeleton. Beauty uses match detail for at most four players within 18m of the camera; Performance uses low only. The remaining players use Lambert materials; the detailed tier retains PBR normals. No full-mesh shadow pass; stadium contact shadows remain.
+- Real heights normalized to source bounds, stable seeded body/face morphs, skin/hair/beard, boots, club palette, procedural kit artwork, real shirt numbers/family names. Eye decals and anatomical topology in close mesh. This is not exact likeness or licensed kit reproduction. No real-world photos or third-party sponsor marks added.
+- Existing simulation coordinates, orientation, score, career and control contract are untouched. Animation uses baked idle/jog/sprint with blended weights, shot, fall, dive and celebration. These are presentation clips driven by the existing snapshot, not authoritative physics or motion capture. Feet/ball contact and arm motion need visual tuning on actual device.
+- Local GLB resources included in offline cache; no runtime connection to source repository. Dispose materials, owned morph geometry, textures and skeletons. Async asset failure falls back to original renderer.
+- CI visual QA waits for authored asset load, checks WebGL errors and render budget, captures standing front/back, face, full lineup, running, striking and substitution in both tiers. Physical iPhone performance, visual quality and long sessions still need testing.
+
+## Provenance
+Source: https://github.com/ArjunD717/Web-Based-Football-Game/tree/24f26bcd29d09d375867f1f9174e2d7bedf12dbb/assets
+Original assets README explicitly labels the two GLBs CC0 1.0; original MakeHuman/MPFB anatomical base and rig repackaged by Innerscene, derivative kit and face art procedural. We import only these assets, not upstream program source. See public/characters/SOURCE.md. Original design is fictional. Further work: dedicated portrait LOD, more hair meshes, higher resolution skin textures, improved foot planting and measured batching.
+
+---
+
+## Historical procedural implementation
 # Character rendering · procedural v1
 The generated photorealistic concept is a visual target, not a mesh. This commit implements the first upgrade using original code and artwork, not EA assets or imported scans.
 

@@ -18,11 +18,12 @@ try{
     await page.evaluate(async lite=>{
       window.characterTest?.dispose();document.body.innerHTML='';
       const canvas=document.createElement('canvas');canvas.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;z-index:10000';document.body.append(canvas);
-      const {characterScene}=await import('/scripts/character-scene.mjs');window.characterTest=characterScene(canvas,lite);
+      const {characterScene}=await import('/scripts/character-scene.mjs');window.characterTest=await characterScene(canvas,lite);
     },lite);
-    for(const mode of ['lineup','front','back','face','sub']){
+    for(const mode of ['lineup','front','back','face','run','strike','sub']){
       const report=await page.evaluate(m=>window.characterTest.draw(m),mode);
-      assert(report.calls>0&&report.triangles>1000);
+      assert.equal(report.authored,true);
+      assert(report.calls>0&&report.triangles>1000&&report.calls<260);
       assert.equal(report.error,0);
       await page.screenshot({path:'character-qa/'+(lite?'performance':'beauty')+'-'+mode+'.png'});
       console.log(lite?'performance':'beauty',mode,report);
