@@ -8,7 +8,7 @@ import { useEffects } from '../effects';
 import { Sheet } from '../components/shell';
 import './tv.css';
 
-function kits(h:string,a:string){
+export function kits(h:string,a:string){
   const rgb=(s:string)=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));
   const dist=(x:string,y:string)=>Math.hypot(...rgb(x).map((n,i)=>n-rgb(y)[i]));
   const home=dist(h,'#258456')<90?'#fefaff':h;

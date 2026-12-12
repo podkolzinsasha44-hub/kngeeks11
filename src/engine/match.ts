@@ -1,4 +1,4 @@
-import { Field, HZ } from './field';
+import { Field } from './field';
 import type { Frame } from './field';
 import { finishBonus, intensity } from './style';
 // Match engine: a game is played minute by minute by the eleven players named in each line-up.
@@ -64,6 +64,7 @@ export interface MatchOpts {
   /** Injury rate multiplier (the "injuries and cards" setting, same for both teams). */
   inj?: number;
   fieldSeed?: number;
+  durationMinutes?: 4|6|8|10|12|16|20|40|90;
   weather?:import('./football').Weather;
   manager?:string;
   background?:boolean;
@@ -592,7 +593,7 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
     if(!field||box)return;
     field.step();
     possH+=Number(field.owner.home);possN++;
-    if(field.ticks%(60*HZ)===0){
+    if(field.ticks%field.minuteTicks===0){
       closeMinute();
     }
   };

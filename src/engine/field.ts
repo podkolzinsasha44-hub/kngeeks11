@@ -25,7 +25,28 @@ const attr=(a:Man,k:'dri'|'def'|'pas'|'pac'|'sho'|'phy'|'att')=>{
 };
 
 // World coordinates are metres. Rendering and wall time never enter the integrator.
+export type Control={home:boolean;x:number;z:number;sprint:boolean;switch?:boolean;command?:{type:'pass'|'shot';power:number;expires:number}}
 export class Field {
+  get minuteTicks(){return Math.round((this.opts.durationMinutes??90)*HZ*60/90)}
+  control?:Control
+  selected?:number
+  private manual?:Man
+  private select(){
+    const c=this.control
+    if(!c){this.manual=undefined;this.selected=undefined;return}
+    const target={x:this.ball.x+this.ball.vx*.24,z:this.ball.z+this.ball.vz*.24}
+    let a=this.men.find(q=>q.p.id===this.selected&&q.home===c.home)
+    if(this.owner.home===c.home&&!this.free)a=this.owner
+    else if(!a||c.switch||a.keeper||sq(a,target)>625){
+      let best=Infinity
+      for(const q of this.men)if(q.home===c.home&&!q.keeper&&(!c.switch||q!==this.manual)){
+        const weight=sq(q,target)+(q.fall?200:0)
+        if(weight<best){best=weight;a=q}
+      }
+    }
+    c.switch=false;this.manual=a;this.selected=a?.p.id
+    if(c.command&&(c.command.expires<this.ticks||this.owner.home!==c.home&&!this.free))c.command=undefined
+  }
   ticks=0;
   men:Man[]=[];
   ball={x:0,z:0,y:.13,vx:0,vz:0,vy:0};
@@ -81,7 +102,7 @@ export class Field {
   private flags=new Set<number>();
   private restart?:'penalty'|'corner'|'throw'|'direct'|'indirect'|'goal';
   private passFrom?:Man;
-  private get minute(){return Math.max(1,Math.ceil(this.ticks/(HZ*60)))}
+  private get minute(){return Math.max(1,Math.ceil(this.ticks/this.minuteTicks))}
   private tactic(home:boolean){
     const i=+!home;
     return clamp(this.tactics[i]+this.changes[i]+(intensity(this.staff[i].staff?.tempoPlan,this.minute)-1)*1.75,-1.4,1.4);
@@ -311,7 +332,7 @@ export class Field {
     this.action='Владение';
   }
   kickoff(home:boolean){
-    const minute=this.ticks/(HZ*60);
+    const minute=this.ticks/this.minuteTicks;
     this.direction=minute<45||minute>=90&&minute<105?1:-1;
     this.restart=undefined;this.passFrom=undefined;this.pickup=undefined;this.tail=undefined;this.reboundUntil=0;
     for(const a of this.men){
@@ -326,15 +347,15 @@ export class Field {
     this.provider=this.start=this.shot=undefined;this.scoring=false;
     this.pause=0;this.wait=.9;this.action='С центра поля';this.history=[];
   }
-  private decide(){
+  private decide(input?:Control){
     const a=this.owner,d=this.sign(a),tactic=this.tactic(a.home);
     const marker=this.closest(!a.home,a),pressure=sq(marker,a);
     const dist=Math.sqrt((52.5-d*a.x)**2+a.z*a.z);
-    const untilBreak=(this.ticks<90*60*HZ?45:15)*60*HZ;
-    if(this.ticks%untilBreak<untilBreak-3*HZ&&!a.keeper&&dist<27&&Math.abs(a.z)<16&&this.rand()<(.047+(27-dist)*.0027+tactic*.012+(a.traits.risk-.45)*.046)*(this.opts.style?.shot??1)){
+    const untilBreak=(this.ticks<90*this.minuteTicks?45:15)*this.minuteTicks;
+    if(!input&&this.ticks%untilBreak<untilBreak-3*HZ&&!a.keeper&&dist<27&&Math.abs(a.z)<16&&this.rand()<(.047+(27-dist)*.0027+tactic*.012+(a.traits.risk-.45)*.046)*(this.opts.style?.shot??1)){
       this.shoot(dist,pressure);return;
     }
-    if(!a.keeper&&pressure>21&&this.rand()<.1+a.traits.risk*.34+tactic*.08){
+    if(!input&&!a.keeper&&pressure>21&&this.rand()<.1+a.traits.risk*.34+tactic*.08){
       this.wait=this.hold+.9;this.carry=(this.rand()-.5)*16;return;
     }
     // Price space at receipt and opponents' time to reach the passing lane.
@@ -361,7 +382,9 @@ export class Field {
       }
       const bond=this.bond.get(a.p.id)?.get(r.p.id)??0;
       const lane=this.exploit[+!a.home]*Math.sign(r.z*d);
-      const value=dx*d*(.115+.09*tactic+a.traits.risk*.14)-l*.009+Math.sqrt(space)*.83-risk*(2.45-a.traits.risk)
+      const aim=input?(dx*input.x+dz*input.z)/Math.sqrt(l):0
+      if(input&&aim<-.4)continue
+      const value=aim*32+dx*d*(.115+.09*tactic+a.traits.risk*.14)-l*.009+Math.sqrt(space)*.83-risk*(2.45-a.traits.risk)
         +this.rand()*(15-a.traits.brain*8)+bond*3.1+lane*2.7+attr(r,'att')*.045-Math.abs(r.z)*.09;
       if(value>score){score=value;chosen=r}
     }
@@ -382,7 +405,7 @@ export class Field {
     this.receiver=r;this.passFrom=a;this.free=true;this.hold=0;this.passes++;this.stats.passes[+!a.home]++;
     this.action=high?'Верхом':'Пас';
   }
-  private shoot(distance:number,pressure:number,penalty=false){
+  private shoot(distance:number,pressure:number,penalty=false,input?:Control){
     const a=this.owner,d=this.sign(a),b=this.ball;
     const i=+!a.home;
     this.lanes[i][a.z*d<-6?0:a.z*d>6?2:1]+=2;
@@ -391,8 +414,8 @@ export class Field {
     const ref=keeper&&'ref' in keeper.p.r?(keeper.p.r.ref*.63+keeper.p.r.pos*.22+keeper.p.r.han*.15)*keeper.cond*(this.minute>75?1.04:1):45;
     const xg=penalty?.77:clamp(.54*Math.exp(-distance*.091+(ability-ref)*.017-Math.abs(a.z)*.032)*(pressure<6?.65:1),.01,.8);
     const scatter=penalty?1.75:(3.1+distance*.32)*(114-ability)/45*(pressure<6?1.35:1);
-    const aim=(this.rand()<.5?-1:1)*(1.2+this.rand()*1.9)+(this.rand()-.5)*scatter*2;
-    const duration=Math.max(.16,distance/(15+ability*.13));
+    const aim=input?input.z*3.4+(this.rand()-.5)*scatter:(this.rand()<.5?-1:1)*(1.2+this.rand()*1.9)+(this.rand()-.5)*scatter*2;
+    const duration=Math.max(.16,distance/((15+ability*.13)*(input?.command ? .78+.4*input.command.power : 1)));
     b.vx=(52.5*d-b.x)/duration;b.vz=(aim-b.z)/duration;
     b.vy=(.18+this.rand()*(1.46+scatter*.175)-b.y)/duration+4.905*duration;
     this.curl=(this.rand()-.5)*.37;
@@ -461,15 +484,17 @@ export class Field {
     // Integrate continuously while re-evaluating acceleration and collision pairs at 10 Hz.
     const steer=this.ticks%3===1;
     for(const a of team){
-      if(steer){
-      const dx=clamp(a.tx,-51.8,51.8)-a.x,dz=clamp(a.tz,-33.5,33.5)-a.z;
+      const pad=a===this.manual?this.control:undefined
+      if(steer||pad){
+        if(pad){a.tx=a.x+pad.x*3.4;a.tz=a.z+pad.z*3.4}
+        const dx=clamp(a.tx,-51.8,51.8)-a.x,dz=clamp(a.tz,-33.5,33.5)-a.z;
       const len=Math.sqrt(dx*dx+dz*dz)||.001;
       const carrying=a===this.owner&&!this.free;
       const sprint=len>8||carrying||sq(a,this.ball)<144;
-      const top=(carrying?2.45:sprint?4.7:2.6)+attr(a,'pac')*.041;
+      const top=pad?(pad.sprint?4.7:2.1)+attr(a,"pac")*.041:(carrying?2.45:sprint?4.7:2.6)+attr(a,'pac')*.041;
       const scale=a.fall||Math.abs(a.dive)>.05?0:Math.min(2.4,top/len);
       const ax=dx*scale-a.vx,az=dz*scale-a.vz;
-      const f=Math.min(1,3*dt*(this.stats.weather==="rain"?.84:1)*(7.4+attr(a,"phy")*.044)/(Math.sqrt(ax*ax+az*az)||1));
+      const f=Math.min(1,(pad?1:3)*dt*(this.stats.weather==="rain"?.84:1)*(7.4+attr(a,"phy")*.044)/(Math.sqrt(ax*ax+az*az)||1));
       a.vx+=ax*f;a.vz+=az*f;
       a.speed=Math.sqrt(a.vx*a.vx+a.vz*a.vz);
       if(a.kick<.4){
@@ -545,7 +570,14 @@ export class Field {
           q.angle=Math.atan2(b.x-q.x,b.z-q.z);q.kick=.64;this.give(q);this.steals++;this.action='Отбор';return;
         }
       }
-      if(this.hold>=this.wait&&sq(a,b)<1.55)this.decide();
+      if(a===this.manual&&this.control){
+          const c=this.control
+          if(c.command&&sq(a,b)<1.55&&!a.fall){
+            if(c.command.type==='shot')this.shoot(Math.hypot(52.5-this.sign(a)*a.x,a.z),sq(a,this.closest(!a.home,a)),false,c)
+            else this.decide(c)
+            c.command=undefined
+          }
+        }else if(this.hold>=this.wait&&sq(a,b)<1.55)this.decide();
       return;
     }
     this.integrate();
@@ -623,6 +655,7 @@ export class Field {
   }
   step(){
     this.ticks++;
+    if(this.control||this.manual)this.select();
     if(this.pause>0){
       this.pause-=dt;
       const b=this.ball;
@@ -656,7 +689,7 @@ export class Field {
       if(this.ticks%6===1)this.shape();
       this.move();this.play();
     }
-    if(this.ticks%(60*HZ)===0)this.regroup();
+    if(this.ticks%this.minuteTicks===0)this.regroup();
     if(!this.opts.background&&this.ticks%2===0){
       const frame=this.frame();
       this.history.push(frame);if(this.history.length>72)this.history.shift();

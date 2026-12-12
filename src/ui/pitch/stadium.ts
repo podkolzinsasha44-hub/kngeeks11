@@ -217,7 +217,7 @@ export function stadium(canvas:HTMLCanvasElement,kits:string[],lite:boolean,sky:
     }
     renderer.render(scene,camera);
   }
-  return {draw,renderFrame,reduceResolution(){
+  return {draw,renderFrame,diagnostics:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,resolution:[canvas.width,canvas.height]}),reduceResolution(){
     if(quality<=.85)return;
     quality=Math.max(.85,Math.min(quality,renderer.getPixelRatio())*.81);
     resize();
