@@ -54,6 +54,11 @@ export class Field {
   rebounds=0;
   private action='Начало матча';
   private scoring=false;
+  recentPlay(){
+    const frames=this.history.slice();
+    if(frames.at(-1)?.time!==this.ticks/HZ)frames.push(this.frame());
+    return frames;
+  }
   get inFlight(){return !!this.shot}
   passes=0;
   steals=0;

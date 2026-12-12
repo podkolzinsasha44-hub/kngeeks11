@@ -34,7 +34,7 @@ await page.locator('.glass-dock').getByRole('button',{name:'Офис'}).click();
 await click('Смотреть матч');
 await page.locator('.match-room').waitFor({timeout:30000});
 await shot('watch');
-await click('×10');
+await click('Скорость матча');await click('×10');await click('Готово');
 await page.getByText('перерыв',{exact:true}).waitFor();
 await shot('interval');
 await click('Играть');

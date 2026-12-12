@@ -1,6 +1,8 @@
 import { sky } from '../../engine/football';
 import { TV } from '../pitch/TV';
-import { HZ } from '../../engine/field';
+import { Playback,readMoments } from './Playback';
+import { seekSlice } from '../../engine/moments';
+import { HZ,type Frame } from '../../engine/field';
 
 import { Pulse } from '../components/Pulse';
 import { memo, useEffect, useMemo, useState } from 'react';
@@ -20,10 +22,10 @@ export const EVENT_ICON: Partial<Record<GameEvent['type'], string>> = { corner:'
 
 // One match per game id: a re-render (or React's double rendering in development) never starts it twice.
 const running = new Map<number, LiveMatch>();
-type Rate='1'|'3'|'10';
+
 
 /**
- * The user's match played live: the engine plays one minute per tick and the user can change the
+ * The user's match advances in fixed steps, even while seeking. The user can change the
  * tactic and make substitutions from his bench at any moment. Both teams go through the same engine.
  */
 export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void }) {
@@ -33,7 +35,15 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
   const g = L.games.find((x) => x.id === id)!;
   const live = useMemo(() => { let m = running.get(id); if (!m) { m = startLive(L, g); running.set(id, m); } return m; }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [, setV] = useState(0);
-  const [speed, setSpeed] = useState<Rate>('1');
+  const [speed,setSpeed]=useState(1);
+  const [panel,setPanel]=useState<'speed'|'moments'>();
+  const [selected,change]=useState(readMoments);
+  const [seeking,search]=useState(false);
+  const [instant,replay]=useState<Frame[]>();
+  const [found,mark]=useState<GameEvent>();
+  const seek=()=>{
+    setPanel(undefined);replay(undefined);mark(undefined);setPaused(true);search(true);
+  };
   const [paused, setPaused] = useState(false);
   const [subOpen, setSubOpen] = useState(false);
   const home = g.h === L.user;
@@ -56,20 +66,42 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
   };
 
   useEffect(()=>{
-    if(paused||(field&&!ready))return;
-    let last=0,frame=0,debt=0;
+    if(!seeking)return;
+    let frame=0;
+    const advance=()=>{
+      if(!document.hidden){
+        const hit=seekSlice(live,selected);
+        if(live.done){finish();return}
+        if(hit){
+          search(false);mark(hit);
+          if(field&&hit.type!=='half')replay(pitch.recentPlay());
+          return;
+        }
+        setV(v=>v+1);
+      }
+      frame=requestAnimationFrame(advance);
+    };
+    frame=requestAnimationFrame(advance);
+    return ()=>cancelAnimationFrame(frame);
+  },[seeking,live,selected,field]);
+
+  useEffect(()=>{
+    if(paused||panel||(field&&!ready))return;
+    let last=0,frame=0,debt=0,lastPaint=0;
+    let displayed=Math.floor(pitch.ticks/HZ);
     let goals=live.score().join();
     const update=(now:number)=>{
       if(document.hidden){last=0;frame=requestAnimationFrame(update);return}
       if(last)debt+=Math.min(250,now-last)*Number(speed)*HZ/1000;
       last=now;
-      const before=Math.floor(pitch.ticks/HZ);
       while(debt>=1&&!live.done){
         live.step();debt--;
         if(pitch.ticks===45*60*HZ){setPaused(true);setV(n=>n+1);return}
       }
       if(live.done){finish();return}
-      if(before!==Math.floor(pitch.ticks/HZ)){
+      if(displayed!==Math.floor(pitch.ticks/HZ)&&now-lastPaint>=90){
+        displayed=Math.floor(pitch.ticks/HZ);
+        lastPaint=now;
         const result=live.score().join();
         if(goals!==result&&L.settings.sound)horn();
         goals=result;setV(n=>n+1);
@@ -78,7 +110,7 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
     };
     frame=requestAnimationFrame(update);
     return ()=>cancelAnimationFrame(frame);
-  },[paused,field,ready,speed,live]);
+  },[paused,field,ready,speed,live,panel]);
 
   const score=live.score();
   const mineGoals = home ? score[0] : score[1], theirGoals = home ? score[1] : score[0];
@@ -94,9 +126,9 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
       <div className="absolute inset-0 opacity-70 pointer-events-none" style={{ background: `linear-gradient(100deg, color-mix(in oklab, ${H.primary} 45%, transparent), transparent 45%, transparent 55%, color-mix(in oklab, ${A.primary} 45%, transparent))` }} />
       <header className="relative pt-safe px-2 shrink-0">
         <div className="flex items-center h-12">
-          <button onClick={finish} className="press h-11 px-3 flex items-center gap-1 text-[13px] text-muted" aria-label="Досыграть"><Icon name="ff" size={16} /> Итог</button>
+          <button disabled={seeking} onClick={finish} className="press h-11 px-3 flex items-center gap-1 text-[13px] text-muted" aria-label="Досыграть"><Icon name="ff" size={16} /> Итог</button>
           <div className="flex-1 text-center text-[12.5px] text-muted truncate">{gameLabel(g)} · {dateLong(g.day)}<div className="text-[11px] text-muted">{sky[pitch.stats.weather]} · {pitch.stats.strictness>1.12?"Строгий судья":pitch.stats.strictness<.89?"Судья даёт играть":"Обычное судейство"}</div></div>
-          <button className="press glass rounded-full px-3 h-11 text-sm" onClick={()=>{setReady(false);setShow(!field)}}>{field?'Лента':'3D'}</button>
+          <button className="press glass rounded-full px-3 h-11 text-sm" disabled={seeking} onClick={()=>{replay(undefined);setReady(false);setShow(!field)}}>{field?'Лента':'3D'}</button>
         </div>
         <div className="scoreboard grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-2">
           <div className="flex flex-col items-center gap-1 min-w-0"><TeamBadge team={H} size={48} /><div className="font-display uppercase text-[14px] truncate max-w-full">{H.ru}</div></div>
@@ -118,7 +150,7 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
       </header>
 
       <div className={field?'tv-stage':'relative flex flex-col flex-1 min-h-0'}>
-        {field && <TV H={H} A={A} clip={null} pitch={pitch} paused={paused} onEnd={()=>{}} onReady={()=>setReady(true)} onFail={()=>{setShow(false);expand(false);toast('3D недоступно · открыта лента','good')}} expand={()=>{expand(!full);hideControls(false)}} full={full} score={score.join(' – ')} clock={interval?'Перерыв':clock} onField={()=>hideControls(v=>!v)}/>}
+        {field && <TV H={H} A={A} clip={null} pitch={pitch} instant={instant} paused={!!panel||paused&&!instant} onEnd={()=>replay(undefined)} onReady={()=>setReady(true)} onFail={()=>{replay(undefined);setShow(false);expand(false);toast('3D недоступно · открыта лента','good')}} expand={()=>{expand(!full);hideControls(false)}} full={full} score={score.join(' – ')} clock={interval?'Перерыв':clock} onField={()=>hideControls(v=>!v)}/>}
       <div className="relative scroll flex-1 px-4">
         {interval && (
           <Card className="mt-1 mb-2 border-warn/40">
@@ -134,14 +166,30 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
       </div>
 
       <div className="relative shrink-0 px-3 pt-2 pb-safe glass-strong rounded-t-[24px]">
-        <div className="flex items-center gap-2">
-          <Segmented<Tactic> className="flex-1" value={controls.tactic} onChange={setTactic} options={[{ v: 'defense', label: 'Оборона' }, { v: 'balanced', label: 'Баланс' }, { v: 'attack', label: 'Атака' }]} />
-        </div>
-        <div className="flex items-center gap-2 mt-2 mb-2">
-          <Button size="sm" onClick={() => setPaused(!paused)} icon={<Icon name={paused ? 'play' : 'pause'} size={15} />}>{paused ? 'Играть' : 'Пауза'}</Button>
-          <Button size="sm" disabled={pitch.inFlight || controls.subs >= me.maxSubs} onClick={() => { setPaused(true); setSubOpen(true); }} icon={<Icon name="swap" size={15} />}>Замена {controls.subs}/{me.maxSubs}</Button>
-          <Segmented<Rate> className="flex-1" value={speed} onChange={setSpeed} options={[{ v: '1', label: '×1' }, { v: '3', label: '×3' }, { v: '10', label: '×10' }]} />
-        </div>
+        {seeking?<div className="flex justify-between items-center pb-2" role="status">
+          <span className="text-sm pulse-soft">Ищем момент · {clock}</span>
+          <Button size="sm" onClick={()=>search(false)}>Остановить</Button>
+        </div>:<>
+          {found&&<aside className="moment-found" role="status">
+            <span>{EVENT_ICON[found.type]} {found.m}′ · {found.text}</span>
+            {instant&&<button onClick={()=>replay(undefined)}>Пропустить</button>}
+          </aside>}
+          <div className="play-row">
+            <Segmented<Tactic> className="flex-1" value={controls.tactic} onChange={setTactic} options={[{ v: 'defense', label: 'Оборона' }, { v: 'balanced', label: 'Баланс' }, { v: 'attack', label: 'Атака' }]} />
+            <button className="match-rate glass" aria-label="Скорость матча" onClick={()=>setPanel('speed')}>×{speed} ⌄</button>
+          </div>
+          <div className="play-row mt-2 mb-2">
+            <Button size="sm" onClick={()=>{replay(undefined);mark(undefined);setPaused(!paused)}} icon={<Icon name={paused?'play':'pause'} size={14}/>}>{paused?'Играть':'Пауза'}</Button>
+            <Button size="sm" disabled={pitch.inFlight||controls.subs>=me.maxSubs} onClick={()=>{replay(undefined);setPaused(true);setSubOpen(true)}} icon={<Icon name="swap" size={14}/>}>Замена {controls.subs}/{me.maxSubs}</Button>
+            <div className="moment-jump">
+              <button onClick={seek} aria-label="К следующему моменту"><Icon name="ff" size={16}/>Момент</button>
+              <button onClick={()=>setPanel('moments')} aria-label="Настроить моменты">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+              </button>
+            </div>
+          </div>
+        </>}
+        {panel&&<Playback {...{panel,speed,setSpeed,selected,change,seek}} close={()=>setPanel(undefined)}/>}
       </div>
       {subOpen && <SubSheet live={live} home={home} onClose={() => { setSubOpen(false); setV((v) => v + 1); }} onDone={(text) => toast(text, 'good')} />}
     </div>

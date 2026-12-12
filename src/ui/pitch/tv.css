@@ -52,3 +52,30 @@
   .expanded .tv-top{gap:3px;inset-inline:4px}
   .expanded .tv-top button{font-size:10px;padding-inline:5px}
 }
+.play-row,.moment-jump,.moment-jump button,.moment-found{display:flex;align-items:center}
+.play-row{gap:6px;min-width:0}
+.play-row>button,.moment-jump button{height:44px;padding-inline:9px;gap:4px;font-size:13px;white-space:nowrap}
+.play-row .match-rate{border-radius:16px;min-width:76px;color:#a6fcec;font-size:16px;font-weight:650}
+.moment-jump{flex:1;background:linear-gradient(125deg,#b6fff1,#61dbc9);color:#082638;border-radius:16px;box-shadow:inset 0 1px #fffa,0 3px 14px #2dd4bf22}
+.moment-jump button{justify-content:center;flex:1;font-weight:650}
+.moment-jump button+button{flex:0 0 43px;border-left:1px solid #08263835}
+.moment-jump button:active{opacity:.55}
+.moment-found{font-size:13px;gap:8px;justify-content:space-between;color:#b8fff0;padding:0 4px 6px}
+.moment-found span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.moment-found button{font-weight:600;min-height:32px}
+.match-slider{display:block;width:100%;height:48px;accent-color:#88f5d9;touch-action:pan-y;appearance:none;background:linear-gradient(90deg,#37c9bb,#b5ffe9),linear-gradient(#ffffff26,#ffffff26);background-repeat:no-repeat;background-position:left center}
+.match-slider::-webkit-slider-thumb{appearance:none;width:29px;height:29px;border-radius:50%;background:#edfffc;box-shadow:0 2px 12px #0006,0 0 0 5px #85ffdf26}
+.moment-option{border-radius:15px;min-height:44px;font-size:13px;background:#ffffff09;border:1px solid #ffffff20}
+.moment-option[aria-pressed=true]{color:#a7ffeb;background:#3deac61c;border-color:#94ffe888}
+.moment-option span{display:inline-grid;place-items:center;width:16px;height:16px;margin-right:6px;border-radius:50%;border:1px solid #ffffff42;vertical-align:middle}
+.moment-option[aria-pressed=true] span{background:#96fbe0;color:#072e37;font-weight:bold}
+@media(max-width:385px),(orientation:landscape) and (max-height:600px){
+  .play-row>button,.moment-jump button{padding-inline:6px;font-size:12px}
+  .play-row .segment button{font-size:12px}
+  .play-row>button svg{display:none}
+}
+@media(orientation:landscape) and (max-height:600px){
+  .match-room.expanded>div.glass-strong{flex-wrap:wrap;row-gap:0}
+  .moment-found{flex-basis:100%;min-width:0}
+  .match-room.expanded>div.glass-strong>.play-row{flex:1 1 305px}
+}

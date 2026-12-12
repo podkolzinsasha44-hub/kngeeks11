@@ -1,3 +1,4 @@
+import {important,seekSlice,matches} from '../src/engine/moments';
 import fs from 'node:fs';
 import {it,expect} from 'vitest';
 import {newCareer} from '../src/engine/world';
@@ -55,3 +56,23 @@ it('varies the build-up, honours changes and switches ends at half-time',()=>{
   expect(pitch.ball.x).toBe(0);
   expect(pitch.men.find(a=>a.keeper&&a.home)!.x).toBeGreaterThan(0);
 },10000);
+
+it('seeks to goals and half-time without changing the engine or losing replay frames',()=>{
+  const direct=make(1);
+  while(!direct.done)direct.tick();
+  const live=make(1);
+  const hits=[];
+  while(!live.done){
+    const event=seekSlice(live,['goal']);
+    if(!event)continue;
+    hits.push(event);
+    const frames=live.field!.recentPlay();
+    expect(frames.at(-1)?.time).toBe(live.field!.ticks/HZ);
+    expect(frames.length).toBeLessThanOrEqual(73);
+  }
+  expect(hits).toEqual(direct.events.filter(e=>['goal','pen','half'].includes(e.type)));
+  expect(live.box!.result).toEqual(direct.box!.result);
+  for(const event of live.events){
+    if(['corner','offside','yellow','sub','foul'].includes(event.type))expect(matches(event,important)).toBe(false);
+  }
+},20000);

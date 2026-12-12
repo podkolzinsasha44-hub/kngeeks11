@@ -48,8 +48,8 @@ function replayFrame(film:Frame[],time:number){
   return {...a,team,ball,time:mix(a.time,b.time)};
 }
 
-export function TV({clip,H,A,rate=1,paused=false,onEnd,replay=false,pitch,onReady,onFail,expand,full,score,clock,onField}:{
-  pitch?:Field;onReady?:()=>void;onFail?:()=>void;expand?:()=>void;full?:boolean;score?:string;clock?:string;onField?:()=>void;
+export function TV({instant,clip,H,A,rate=1,paused=false,onEnd,replay=false,pitch,onReady,onFail,expand,full,score,clock,onField}:{
+  instant?:Frame[];pitch?:Field;onReady?:()=>void;onFail?:()=>void;expand?:()=>void;full?:boolean;score?:string;clock?:string;onField?:()=>void;
   clip:Sequence|null;H:Team;A:Team;rate?:number;paused?:boolean;onEnd:()=>void;replay?:boolean;
 }){
   const weather=pitch?.stats.weather??clip?.attempt?.weather, wear=pitch?.stats.wear??clip?.attempt?.wear;
@@ -60,14 +60,14 @@ export function TV({clip,H,A,rate=1,paused=false,onEnd,replay=false,pitch,onRead
   const wide=camera===1,close=camera===2;
   const [error,setError]=useState(false);
   const lite=useEffects(s=>s.lite);
-  const state=useRef({clip,rate,paused,onEnd,wide,close});
+  const state=useRef({instant,clip,rate,paused,onEnd,wide,close});
   const colors=kits(H.primary,A.primary);
-  useEffect(()=>{state.current={clip,rate,paused,onEnd,wide,close}});
+  useEffect(()=>{state.current={instant,clip,rate,paused,onEnd,wide,close}});
   useEffect(()=>{
     const el=canvas.current!;
     let disposed=false,frame=0,scene:ReturnType<typeof import('./stadium').stadium>|undefined;
-    let active:Sequence|null=null,time=0,last=0,ended=false,dirty=true;
-    let lastWide=false,lastClose=false,previousMap=-Infinity,slow=0;
+    let active:Sequence|Frame[]|null=null,time=0,last=0,ended=false,dirty=true;
+    let lastPaused=false,lastWide=false,lastClose=false,previousMap=-Infinity,slow=0;
     const fail=()=>{cancelAnimationFrame(frame);setError(true);onFail?.()};
     const resize=new ResizeObserver(()=>{dirty=true});
     resize.observe(el);
@@ -77,8 +77,10 @@ export function TV({clip,H,A,rate=1,paused=false,onEnd,replay=false,pitch,onRead
       const s=state.current,c=s.clip;
       frame=requestAnimationFrame(step);
       if((!c&&!pitch)||document.hidden){last=0;return}
-      if(active!==c){active=c;time=0;last=0;ended=false;dirty=true}
+      const source=s.instant??c;
+      if(active!==source){active=source;time=0;last=0;ended=false;dirty=true}
       if(s.wide!==lastWide||s.close!==lastClose){lastClose=s.close;lastWide=s.wide;dirty=true}
+      if(s.paused!==lastPaused){lastPaused=s.paused;dirty=true;last=0}
       if((s.paused||ended)&&!dirty){last=0;return}
       if(last && ms-last<(lite?40:30) && !dirty)return;
       // Reduce fill rate only after sustained missed frames, ignoring pauses.
@@ -86,12 +88,12 @@ export function TV({clip,H,A,rate=1,paused=false,onEnd,replay=false,pitch,onRead
         slow=ms-last>56?slow+1:Math.max(0,slow-1);
         if(slow>=28){scene.reduceResolution();slow=0}
       }
-      const film=c?.attempt?.film;
+      const film=s.instant??c?.attempt?.film;
       if(pitch||film){
         const length=film?film.length-1:0;
         if(last&&!s.paused&&film)time=Math.min(length,time+Math.min(120,ms-last)*.015);
         last=ms;dirty=false;
-        const pose=pitch?pitch.frame():replayFrame(film!,time);
+        const pose=film?replayFrame(film,time):pitch!.frame();
         try{scene.renderFrame(pose,s.wide,s.close)}catch{fail();return}
         if(radar.current&&ms-previousMap>90){
           previousMap=ms;drawRadar(radar.current,pose,colors);
@@ -132,7 +134,7 @@ export function TV({clip,H,A,rate=1,paused=false,onEnd,replay=false,pitch,onRead
       <button onClick={()=>setCamera((camera+1)%3)}>{wide?'Общий план':close?'У поля':'ТВ-камера'}</button>
     </div>
     {error?<div className="tv-error">3D недоступно · матч идёт в ленте</div>:<>
-      <div className="tv-info"><b>{replay?'ПОВТОР':paused?'ПАУЗА':full?'LIVE':'3D'}{clip?' · '+clip.minute+'′':''}</b><span ref={title}>Выход на поле</span></div>
+      <div className="tv-info"><b>{replay||instant?'ПОВТОР':paused?'ПАУЗА':full?'LIVE':'3D'}{clip?' · '+clip.minute+'′':''}</b><span ref={title}>Выход на поле</span></div>
     </>}
   </div>;
 }

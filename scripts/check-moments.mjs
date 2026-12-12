@@ -1,0 +1,36 @@
+import {chromium} from 'playwright-core';
+const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']});
+const page=await browser.newPage({viewport:{width:402,height:874},deviceScaleFactor:1.5,isMobile:true,hasTouch:true,serviceWorkers:'block'});
+page.setDefaultTimeout(45000);
+page.on('pageerror',e=>{console.error(e.message);process.exitCode=1});
+page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('ERR_FAILED'))console.log(m.text().slice(0,200))});
+await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:4173')?r.continue():r.abort());
+try{
+await page.goto('http://127.0.0.1:4173/');
+await page.waitForFunction(()=>window.__fgm?.game.getState().world);
+await page.evaluate(()=>window.__fgm.game.getState().start({team:'SPA',seed:56,gmName:'Test'}));
+const click=name=>page.getByRole('button',{name,exact:true}).first().click();
+await click('Смотреть матч');
+await page.locator('.tv-info span').filter({hasText:/С центра|Владение|Пас|Перехват|Отбор/}).waitFor();
+const snap=async name=>{await page.waitForTimeout(500);await page.screenshot({path:'/tmp/seek-'+name+'.png'})};
+await snap('home');
+await click('Скорость матча');
+await page.getByRole('slider').fill('27');await snap('speed');
+await click('Готово');
+await page.waitForTimeout(1100);await click('Пауза');
+console.log('time',await page.locator('.scoreboard').innerText());
+await click('Настроить моменты');
+await click('Пенальти');await click('Удаления');await click('Травмы');
+await snap('moments');
+await page.locator('[data-sheet]').getByRole('button',{name:'К следующему моменту'}).click();
+await page.locator('.moment-found').waitFor();
+console.log('found',await page.locator('.moment-found').innerText());
+await snap('replay');
+await page.locator('.tv-info b').filter({hasText:'ПАУЗА'}).waitFor();
+await click('На весь экран');await page.setViewportSize({width:874,height:402});await snap('land');
+await click('К следующему моменту');
+await page.getByText('Перерыв',{exact:true}).first().waitFor();
+await snap('half');await click('К следующему моменту');
+await page.getByText('матч окончен',{exact:true}).waitFor();
+console.log('result',await page.locator('.score-glass').innerText(),await page.locator('.tv-shots button').count());
+}finally{await browser.close()}

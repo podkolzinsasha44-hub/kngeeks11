@@ -22,7 +22,7 @@ await page.waitForTimeout(650);
 await page.screenshot({path:'/tmp/clean.png'});
 await click('Скрыть или показать управление');
 await page.screenshot({path:'/tmp/land.png'});
-await click('×3');
+await click('Скорость матча');await click('×3');await click('Готово');
 await page.waitForTimeout(2300);
 await click('Пауза');
 const clock=await page.locator('.tv-top strong').innerText();
