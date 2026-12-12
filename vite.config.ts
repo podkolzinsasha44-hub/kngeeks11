@@ -1,3 +1,5 @@
+import { cpSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { execSync } from 'node:child_process';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -9,6 +11,10 @@ export default defineConfig({
   base: './',
   define:{__BUILD__:JSON.stringify(process.env.BUILD_ID||execSync('git rev-parse --short HEAD').toString().trim())},
   plugins: [
+    // Only the standalone developer character lab uses external GLBs.
+    {name:'game-public-files',apply:'build',generateBundle(){
+      cpSync('public','dist',{recursive:true,filter:file=>resolve(file)!==resolve('public/characters')});
+    }},
     react(),
     tailwindcss(),
     VitePWA({
@@ -34,7 +40,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,jpg,webp,svg,woff2,json,wasm,glb}'],
+        globPatterns: ['**/*.{js,css,html,png,jpg,webp,svg,woff2,json,wasm}'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         // Player photos: once seen, they stay available offline.
         runtimeCaching: [
@@ -78,5 +84,5 @@ export default defineConfig({
       },
     }),
   ],
-  build: { target: 'es2022', chunkSizeWarningLimit: 1500 },
+  build: { copyPublicDir:false, target: 'es2022', chunkSizeWarningLimit: 1500 },
 });
