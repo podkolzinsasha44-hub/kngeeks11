@@ -6,6 +6,7 @@ import './index.css';
 import './liquid.css';
 import './detail.css';
 import './arena/arena.css';
+import './arena/career.css';
 import { Effects } from './ui/effects';
 import App from './App';
 import {Squad} from './arena/Squad';
@@ -42,7 +43,9 @@ async function preview(){
  }else{
 
  const {newCareer}=await import('./engine/world')
- const L=newCareer(await useGame.getState().loadWorld(),{team:'SPA',seed:42,gmName:'Arena'})
+ const world=await useGame.getState().loadWorld()
+ const requested=params.get('team')
+ const L=newCareer(world,{team:requested&&world.teams.some(t=>t.id===requested&&t.lg!=='U17')?requested:'SPA',seed:42,gmName:'Arena'})
  root.render(<Squad L={L}/>)
  }
 }

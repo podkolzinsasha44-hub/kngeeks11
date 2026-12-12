@@ -3,7 +3,9 @@ import { Director } from './Director';
 import { motion } from 'motion/react';
 import { club, gameLabel, UCL, uclOrder, uclStage } from '../../engine/ucl';
 import { openUcl } from './Ucl';
-import { useMemo } from 'react';
+import { MATCH_LENGTHS,type MatchLength } from '../../engine/types';
+import { SimSheet } from './SimOverlay';
+import { useMemo,useState,useEffect } from 'react';
 import { useGame, useL } from '../../store/game';
 import { useNav } from '../../store/nav';
 import { LEAGUES, foreignLimit, isLeague, windowOpen } from '../../engine/leagues';
@@ -46,6 +48,37 @@ export function Office() {
   const cfg = LEAGUES[t.lg];
   const place = placeOf(L, t.id);
   const simulate = useGame((s) => s.simulate);
+  const [detail,details]=useState(false),[sheet,show]=useState(false);
+  const wide=useMemo(()=>matchMedia('(orientation: landscape)'),[]);
+  const [landscape,rotate]=useState(wide.matches);
+  useEffect(()=>{const update=()=>rotate(wide.matches);wide.addEventListener('change',update);return ()=>wide.removeEventListener('change',update)},[wide]);
+  const start=()=>valid?simulate('game',undefined,{watch:true,manual:true}):go('roster');
+  const duration=<select aria-label="Длительность матча" value={L.settings.matchMinutes??12}
+    onChange={e=>{const value=Number(e.target.value) as MatchLength;useGame.getState().act(l=>{l.settings.matchMinutes=value})}}>
+    {MATCH_LENGTHS.map(n=><option key={n} value={n}>2 × {n/2} мин</option>)}</select>;
+  if(landscape&&!detail&&!L.gm.fired){
+    const fixture=teamGames(L,L.user).filter(g=>!g.played).sort((a,b)=>a.day.localeCompare(b.day)).slice(1,4);
+    return <main className="clubHub">
+      <header><TeamBadge team={t} size={38}/><div><h2>{t.ru}</h2><small>{cfg.short} · {dateLong(L.date)}</small></div>
+        <button onClick={()=>push('inbox')}>Почта {unread||''}</button>
+        <button onClick={()=>details(true)}>Весь офис ›</button></header>
+      <section className="fixture glass-strong" style={{backgroundImage:'radial-gradient(ellipse at 0% 40%, '+t.primary+'55, transparent 70%),radial-gradient(ellipse at 100% 30%, '+(opp?.primary??t.primary)+'44, transparent 70%)'}}>
+      {ng&&opp?<><small>{gameLabel(ng)} · {dateShort(ng.day)} · {home?'Дома':'В гостях'}</small>
+        <div className="duel">{[club(L,ng.h),club(L,ng.a)].map(q=><div key={q.id}><TeamBadge team={q} size={68}/><h2>{q.ru}</h2></div>)}
+        <div><b>{odds?Math.round((home?odds.h:odds.a)*100)+'%':'…'}</b><small>Шанс победы</small></div></div>
+        <div className="kickOff"><button onClick={start}>{valid?'Играть 3D':'Исправить состав'}</button>{duration}</div>
+        <div className="secondary"><button onClick={()=>simulate('game',undefined,{watch:true})}>Смотреть матч</button>
+        <button onClick={()=>show(true)}>Симуляция ›</button></div></>:<><h2>{phaseLabel(L)}</h2><button onClick={()=>simulate('event')}>Продолжить сезон ›</button></>}
+      </section>
+      <aside><button onClick={()=>go('roster')}><span>Состав · {t.lineup.form}</span><b>{teamPower(L,t).toFixed(1)}</b></button>
+        <button onClick={()=>go('market')}>Трансферы <b>{money(t.budget)}</b></button>
+        <button onClick={()=>go('league')}>{cfg.short} · {place} место <b>{t.rec.pts} оч.</b></button>
+        {recent[0]&&<button onClick={()=>openModal('match',{id:recent[0].id})}>Последний матч <b>{recent[0].hs} : {recent[0].as}</b></button>}
+        {fixture.map(g=><div key={g.id}><small>{dateShort(g.day)}</small>{club(L,g.h===L.user?g.a:g.h).ru}</div>)}
+      </aside>
+      <SimSheet open={sheet} onClose={()=>show(false)}/>
+    </main>
+  }
   return (
     <Screen
       title="Офис"
@@ -59,6 +92,7 @@ export function Office() {
     >
       <div className="lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-8 lg:items-start">
       <div className="min-w-0">
+      {landscape&&<Button full onClick={()=>details(false)}>‹ К матчу</Button>}
       {/* Hero */}
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="club-cover flex items-center gap-3">
         <div className="crest-case relative shrink-0">
@@ -111,6 +145,9 @@ export function Office() {
             </div>
             <div className="text-[11.5px] text-white/55 mt-3 leading-snug text-center">Прогноз по текущим составам</div>
             <div className="flex gap-2 mt-3">
+              <Button full onClick={start}>Играть 3D</Button>
+              {duration}
+            </div><div className="flex gap-2 mt-3">
               <Button full onClick={() => simulate('game', undefined, { watch: true })} icon={<Icon name="eye" size={16} />}>Смотреть матч</Button>
               <Button full onClick={() => go('roster', undefined, { tab: 'lineup' })} icon={<Icon name="roster" size={16} />}>Расстановка{t.lineup.auto ? ' · авто' : ''}</Button>
             </div>
@@ -320,4 +357,3 @@ function BestLineupButton() {
     </Button>
   );
 }
-

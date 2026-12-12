@@ -114,6 +114,7 @@ function Search({ L, free }: { L: League; free: boolean }) {
   );
   return (
     <>
+      <div className="marketGrid"><div className="min-w-0">
       <div className="market-search flex gap-2 mt-1 mb-2.5">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Найти игрока" enterKeyHint="search" className="flex-1 min-w-0 h-11 rounded-2xl glass px-4 text-[16px] outline-none placeholder:text-faint" />
         <button onClick={() => setSheet(true)} aria-label="Фильтры" className={cx('press relative h-11 px-3.5 rounded-2xl flex items-center gap-1.5 text-[14.5px] font-medium', active.length ? 'bg-white text-[#05070d]' : 'glass')}>
@@ -168,6 +169,7 @@ function Search({ L, free }: { L: League; free: boolean }) {
           <Button variant="primary" size="lg" full onClick={() => setSheet(false)}>Показать {list.length}</Button>
         </div>
       </Sheet>
+      </div><div className="min-w-0">
       {list.length ? (
         <Card pad={false} className="mt-3 overflow-hidden">
           {list.slice(page * 16, (page + 1) * 16).map((p) => {
@@ -189,7 +191,7 @@ function Search({ L, free }: { L: League; free: boolean }) {
             e.currentTarget.closest('main')?.scrollTo({top:0});
           }}><Icon name="back" className={step>0?'rotate-180':''}/></button>)}
         <span>{page+1} / {pages} · {list.length} игроков</span>
-      </div>}
+      </div>}</div></div>
     </>
   );
 }

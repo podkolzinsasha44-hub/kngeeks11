@@ -39,8 +39,8 @@ try {
     [844, 390],
   ]) {
     await page.setViewportSize({ width, height });
-    for (const value of await page.locator('select option').allTextContents()) {
-      await page.locator('select').selectOption(value);
+    for (const value of await page.locator('select[aria-label=Схема] option').allTextContents()) {
+      await page.getByLabel('Схема').selectOption(value);
       const bad = await page.evaluate(() => {
         const cards = [...document.querySelectorAll('.pitchSlot')].map((e) => e.getBoundingClientRect()),
           bench = document.querySelector('footer').getBoundingClientRect();
@@ -99,7 +99,7 @@ try {
   await page.evaluate(() => window.__fgm.game.getState().start({ team: 'SPA', seed: 42, gmName: 'Test' }));
   await page.getByText('Смотреть матч', { exact: true }).first().waitFor();
   await page.evaluate(() => window.__fgm.nav.getState().go('roster'));
-  await page.getByText('Arena · Состав 3D').first().click();
+
   await page.locator('.pitchSlot').first().waitFor();
   await page.locator('select').first().selectOption('4-4-2');
   await page.evaluate(() => window.__fgm.game.getState().save());

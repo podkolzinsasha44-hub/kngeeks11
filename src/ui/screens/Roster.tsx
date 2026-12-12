@@ -24,7 +24,7 @@ type TabId = 'pitch' | 'list';
 
 export function Roster({ params }: { params: Record<string, unknown> }) {
   const L = useL();
-  const [arena,show]=useKeep('roster.arena',false);
+  const [arena,show]=useKeep('roster.arena',!params.tab&&L.teams[L.user].lg!=='U17'&&matchMedia('(orientation:landscape)').matches);
   const [tab, setTab] = useKeep<TabId>('roster.tab', params.tab === 'squad' || params.tab === 'list' ? 'list' : 'pitch');
   const t = L.teams[L.user];
   const sq = squad(L, t.id);

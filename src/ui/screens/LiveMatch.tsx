@@ -11,7 +11,8 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { applyLive, startLive } from '../../engine/season';
 import { club, gameLabel } from '../../engine/ucl';
-import type { LiveMatch } from '../../engine/match';
+import { db } from '../../persistence/db';
+import type { MatchCheckpoint, LiveMatch } from '../../engine/match';
 import type { GameEvent, Tactic } from '../../engine/types';
 import { useGame, useL } from '../../store/game';
 import { Button, Card, cx, Segmented } from '../components/kit';
@@ -30,14 +31,14 @@ const running = new WeakMap<object, LiveMatch>();
  * The user's match advances in fixed steps, even while seeking. The user can change the
  * tactic and make substitutions from his bench at any moment. Both teams go through the same engine.
  */
-export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void }) {
+export function LiveMatchScreen({ id, onDone,manualStart=false,checkpoint,restored }: { manualStart?:boolean;checkpoint?:MatchCheckpoint;restored?:boolean;id: number; onDone: () => void }) {
   const L = useL();
   const act = useGame((s) => s.act);
   const toast = useGame((s) => s.toast);
   const g = L.games.find((x) => x.id === id)!;
-  const live = useMemo(() => { let m = running.get(g); if (!m) { m = startLive(L, g); running.set(g, m); } return m; }, [g]); // eslint-disable-line react-hooks/exhaustive-deps
+  const live = useMemo(() => { let m = running.get(g); if (!m) { m = startLive(L, g); if(checkpoint){try{m.restore!(checkpoint)}catch{m=startLive(L,g)}} running.set(g, m); } return m; }, [g]); // eslint-disable-line react-hooks/exhaustive-deps
   const [, setV] = useState(0);
-  const [manual,control]=useState(false);
+  const [manual,control]=useState(manualStart);
   const [speed,setSpeed]=useState(1);
   const [panel,setPanel]=useState<'speed'|'moments'>();
   const [selected,change]=useState(readMoments);
@@ -48,7 +49,7 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
   const seek=()=>{
     setPanel(undefined);replay(undefined);mark(undefined);setPaused(true);search(true);
   };
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = useState(!!restored);
   const [subOpen, setSubOpen] = useState(false);
   const home = g.h === L.user;
   const H = club(L, g.h), A = club(L, g.a);
@@ -57,8 +58,21 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
   const [clean,hideControls]=useState(false);
   const [ready,setReady]=useState(false);
   const pitch=live.field!;
+  const persist=()=>{
+    const {saveId,L:current}=useGame.getState();
+    if(current!==L||!saveId||live.done||!pitch.ticks||L.liveGame!==g.id)return;
+    void db.matches.put({id:saveId,fixture:g.id,state:live.checkpoint!()}).catch(()=>toast('Не удалось сохранить ход матча','bad'));
+  };
+  useEffect(()=>{
+    if(restored)toast(pitch.ticks?'Матч восстановлен · '+clock:'Нет контрольной точки. Матч начнётся заново');
+    const timer=setInterval(persist,8000);
+    window.addEventListener('pagehide',persist);
+    document.addEventListener('visibilitychange',persist);
+    return ()=>{clearInterval(timer);window.removeEventListener('pagehide',persist);document.removeEventListener('visibilitychange',persist)};
+  },[live]);
+  useEffect(()=>{if(paused&&!manual)persist()},[paused,manual]);
   const controls=live.view(home),me=controls;
-  const seconds=Math.floor(pitch.ticks/HZ);
+  const seconds=Math.floor(pitch.ticks*60/pitch.minuteTicks);
   const clock=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
   const interval=paused&&seconds===45*60;
 
@@ -68,6 +82,7 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
     }
     running.delete(g);
     act((Lg) => applyLive(Lg, g, live.box!));
+    void useGame.getState().save();
     onDone();
   };
 
@@ -94,7 +109,7 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
   useEffect(()=>{
     if(manual||paused||panel||(field&&!ready))return;
     let last=0,frame=0,debt=0,lastPaint=0;
-    let displayed=Math.floor(pitch.ticks/HZ);
+    let displayed=Math.floor(pitch.ticks*60/pitch.minuteTicks);
     let goals=live.score().join();
     const update=(now:number)=>{
       if(document.hidden){last=0;frame=requestAnimationFrame(update);return}
@@ -103,11 +118,11 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
       debt=Math.min(debt,60);const deadline=performance.now()+5;
       while(debt>=1&&!live.done&&performance.now()<deadline){
         live.step();debt--;
-        if(pitch.ticks===45*60*HZ){setPaused(true);setV(n=>n+1);return}
+        if(pitch.ticks===45*pitch.minuteTicks){setPaused(true);setV(n=>n+1);return}
       }
       if(live.done){finish();return}
-      if(displayed!==Math.floor(pitch.ticks/HZ)&&now-lastPaint>=90){
-        displayed=Math.floor(pitch.ticks/HZ);
+      if(displayed!==Math.floor(pitch.ticks*60/pitch.minuteTicks)&&now-lastPaint>=90){
+        displayed=Math.floor(pitch.ticks*60/pitch.minuteTicks);
         lastPaint=now;
         const result=live.score().join();
         if(goals!==result&&L.settings.sound)horn();
@@ -128,7 +143,7 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
   const count=live.events.length;
   const shown=useMemo(()=>live.events.slice(0,count),[live,count]);
   const events = useMemo(() => [...shown].reverse(), [shown]);
-  if(manual)return <Suspense fallback={<div>Загрузка поля…</div>}><Play live={live} home={home} kits={kits(H.primary,A.primary)} leave={()=>{control(false);setReady(false);setPaused(true);if(live.done)finish()}}/></Suspense>
+  if(manual)return <Suspense fallback={<div>Загрузка поля…</div>}><Play teams={[g.h,g.a]} onPause={persist} onEnd={finish} live={live} home={home} kits={kits(H.primary,A.primary)} leave={()=>{control(false);setReady(false);setPaused(true);if(live.done)finish()}}/></Suspense>
   return (
     <div className={"match-room absolute inset-0 flex flex-col"+(full?" expanded":"")+(full&&clean&&!paused?" clean":"")}>
       <div className="absolute inset-0 opacity-70 pointer-events-none" style={{ background: `linear-gradient(100deg, color-mix(in oklab, ${H.primary} 45%, transparent), transparent 45%, transparent 55%, color-mix(in oklab, ${A.primary} 45%, transparent))` }} />

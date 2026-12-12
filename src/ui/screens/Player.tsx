@@ -59,10 +59,10 @@ export function PlayerScreen({ params }: { params: Record<string, unknown> }) {
         </button>
       }
     >
-      <div className="lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-10 lg:items-start">
+      <div className="profileGrid lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-10 lg:items-start">
         <div className="lg:sticky lg:top-2">
           <div className="profile-stage pt-2 pb-4">
-            <PlayerCard p={p} L={L} width={desktop ? 320 : Math.min(300, window.innerWidth - 80)} />
+            <PlayerCard p={p} L={L} width={desktop ? 320 : window.innerHeight<window.innerWidth?175:Math.min(300, window.innerWidth - 80)} />
           </div>
           <div className="fit-board">
             {([['Готовность',p.fit],['Мораль',p.morale],['Форма',50+p.form*50]] as const).map(([label,v])=>

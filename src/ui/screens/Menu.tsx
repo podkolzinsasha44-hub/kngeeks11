@@ -1,3 +1,5 @@
+import {useEffects} from '../effects';
+function Quality(){const {lite,toggle}=useEffects();return <button onClick={toggle}>{lite?'Performance':'Beauty'} ⇄</button>}
 import { ScenarioChoice } from '../components/Choice';
 import type { Scenario } from '../../engine/legacy';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -32,12 +34,11 @@ export function Menu() {
           <div className="orbit" /><div className="orbit orbit-cross"/>
           <div className="orb"><img src="./orb.webp" width="820" height="820" alt="" draggable={false}/></div>
         </div>
-        <h1 className="launch-title">Football <em>GM</em></h1>
+        <h1 className="launch-title">Football <em>GM 27</em></h1>
         <p>Футбольный менеджер</p>
       </div>
       <div className="launch-controls">
-        <a className="arenaLink" href="?arena=1">ARENA 27　 /　 Состав и матч 3D　↗</a>
-        <a href="?benchmark=1" className="text-center">Тест производительности</a>
+
         {loading && <div className="flex justify-center py-2"><Spinner /></div>}
         {last && (
           <Button variant="primary" size="lg" full onClick={() => open(last.id)} icon={<Icon name="play" size={18} />}>
@@ -45,6 +46,7 @@ export function Menu() {
           </Button>
         )}
         <Button variant={last ? 'glass' : 'primary'} size="lg" full icon={<Icon name="plus" size={21}/>} onClick={() => setMode('new')}>Новая карьера</Button>
+        <div className="modeBar glass"><a href="?arena=1">Быстрый матч</a><Quality/><a href="?benchmark=1">Тест FPS</a></div>
         <div className="flex gap-2.5">
           <Button full icon={<Icon name="save" size={18}/>} onClick={() => setShowSaves(true)} disabled={!saves.length}>Сохранения</Button>
           <Button full icon={<Icon name="upload" size={18}/>} onClick={() => file.current?.click()}>Импорт</Button>

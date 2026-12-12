@@ -20,7 +20,7 @@ const ICON = EVENT_ICON;
 export function MatchScreen({ params }: { params: Record<string, unknown> }) {
   const [after, setAfter] = useState<{ v: unknown } | null>(params.interactive ? null : { v: params.after });
   if (!after) {
-    return <LiveMatchScreen id={Number(params.id)} onDone={() => {
+    return <LiveMatchScreen id={Number(params.id)} manualStart={!!params.manual} restored={!!params.restored} checkpoint={params.checkpoint as import("../../engine/match").MatchCheckpoint|undefined} onDone={() => {
       // A final won or the last round of the league: the celebration or the table come after the review.
       const L = useGame.getState().L!;
       setAfter({ v: L.stops.find((s) => s === 'cup' || s === 'ucl' || s === 'season-end') ?? params.after ?? null });
@@ -36,7 +36,7 @@ function MatchReview({ params }: { params: Record<string, unknown> }) {
   const close = () => { closeModal(); if (params.after !== undefined) afterStop((params.after as string | null) ?? null); };
   const push = useNav((s) => s.push);
   const g = L.games.find((x) => x.id === Number(params.id));
-  const box = lastUserBox && g && lastUserBox.game.id === g.id ? lastUserBox.box : null;
+  const box = lastUserBox && g && lastUserBox.game === g ? lastUserBox.box : null;
   const total = box?.result.et ? 120 : 90;
   const [minute, setMinute] = useState(params.live && box ? 0 : 999);
   const [speed, setSpeed] = useState<'1' | '3'>('1');
