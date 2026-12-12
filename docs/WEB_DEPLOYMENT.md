@@ -1,3 +1,6 @@
+## Arena Preview — target
+Target existing site: https://football-gm-27-arena.carefreelake64.chatgpt.site/ . Documented published commit ce8c578a93892c3c0a5e266c77c1a80d7de52270 is an ancestor of the current branch. Latest Codex camera commit 7e4c2b08 is included. Sites project appgprj_6b1d4e664aac8191969cd398a2b2dbab. Publish the tested dist artifact from this branch to that existing Sites project via its publishing tools. Firebase is a different origin; automatic deploy for this branch is disabled. Preserve URL and IndexedDB; verify BUILD_ID, GLB, WASM and worker requests. Ordinary GitHub access alone does not publish to Sites.
+
 # Отдельный preview
 ## Обновление карьеры от 12 декабря 2026
 - [Играть с карьерой](https://football-gm-27-arena.carefreelake64.chatgpt.site/). GitHub ce8c578a93892c3c0a5e266c77c1a80d7de52270, Sites version appgprj_6b1d4e664aac8191969cd398a2b2dbab~appgver_d18dc942e0388191876c031c55d8e025, Site source d06114fe9ce725a764facfeacb64b7a327736e39, SHA256 архива fa3fce57c19a7cb2cdd377dd5c2bd5e6984ed48f6969687f563502bc0e368d94. Для возврата доступна версия 1 ниже. Старый клиент при наличии кеша может показываться до закрытия вкладок. Не удалять данные сайта.

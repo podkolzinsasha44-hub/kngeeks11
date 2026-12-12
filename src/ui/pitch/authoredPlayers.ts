@@ -5,15 +5,14 @@ import type {Frame,Pose} from '../../engine/field';
 import {appearance,kitProfile,keeperColors,shirtNumbers,type Appearance,type KitIdentity} from './appearance';
 import {squadRenderer as procedural} from './players';
 import {clamp} from '../../engine/util';
+import {motionPresentation,contactCorrection} from './motionPresentation';
 
 type Profile=ReturnType<typeof kitProfile>;
 type Template={gltf:GLTF;floor:number;height:number};
-type Rig={group:T.Group;model:T.Group;mixer:T.AnimationMixer;actions:Map<string,T.AnimationAction>;active:T.AnimationAction[];materials:T.Material[];geometry:T.BufferGeometry[];skeletons:Set<T.Skeleton>;template:Template};
-type Entry={look:Appearance;profile:Profile;decal:T.CanvasTexture;low?:Rig;high?:Rig;key:string};
-const TAU=Math.PI*2;
+type Rig={group:T.Group;model:T.Group;mixer:T.AnimationMixer;actions:Map<string,T.AnimationAction>;active:T.AnimationAction[];materials:T.Material[];geometry:T.BufferGeometry[];skeletons:Set<T.Skeleton>;template:Template;feet:T.Bone[];restFoot:number;ground:number;used:T.AnimationAction[]};
+type Entry={look:Appearance;profile:Profile;decal:T.CanvasTexture;low?:Rig;high?:Rig;portrait?:Rig;key:string};
 const smooth=(a:number,b:number,x:number)=>{const u=clamp((x-a)/(b-a),0,1);return u*u*(3-2*u)};
-const wrap=(n:number)=>((n%1)+1)%1;
-const asset=(tier:string)=>import.meta.env.BASE_URL+'characters/player-01-'+tier+'.glb';
+const asset=(tier:string)=>import.meta.env.BASE_URL+'characters/player-01'+(tier==='portrait'?'':'-'+tier)+'.glb';
 
 function template(gltf:GLTF):Template{
   gltf.scene.updateMatrixWorld(true);
@@ -72,6 +71,7 @@ function personalize(source:T.BufferGeometry,look:Appearance,skin:boolean){
       let h=1-clamp((sourceR-.033)/.267,0,1);
       if(y<1.67)h=0;
       if(look.style===0)h=0;
+      else if(look.style===1)h*=.7;
       else if(look.style>=3){
         const crown=smooth(1.70,1.79,y)*h;
         const wave=.5+.5*Math.sin(x*92+z*38+look.seed%13);
@@ -79,6 +79,7 @@ function personalize(source:T.BufferGeometry,look:Appearance,skin:boolean){
         nx+=n.getX(i)*volume;ny+=n.getY(i)*volume;nz+=n.getZ(i)*volume;
       }
       tone.copy(complexion).lerp(hair,h);
+      if(h<.2&&y>1.58&&y<1.73&&z>.1){const blush=Math.exp(-Math.pow((Math.abs(x)-.052)/.024,2)-Math.pow((y-1.65)/.025,2));tone.lerp(lip,.10*blush)}
       if(look.beard&&y>1.575&&y<1.635&&z>.087){
         const mouthClear=Math.abs(x)<.027&&y>1.605&&y<1.624;
         if(!mouthClear)tone.lerp(hair,(look.beard===1?.20:look.beard===2?.55:.80)*smooth(.085,.14,z));
@@ -90,6 +91,12 @@ function personalize(source:T.BufferGeometry,look:Appearance,skin:boolean){
   }
   p.needsUpdate=true;
   if(colors)g.setAttribute('color',new T.BufferAttribute(colors,3));
+  if(skin){g.computeVertexNormals();const normals=g.getAttribute('normal'),sums=new Map<string,T.Vector3>();
+    const key=(i:number)=>[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*100000)).join(':');
+    for(let i=0;i<p.count;i++){const k=key(i),v=sums.get(k)??new T.Vector3();v.x+=normals.getX(i);v.y+=normals.getY(i);v.z+=normals.getZ(i);sums.set(k,v)}
+    for(const v of sums.values())v.normalize();
+    for(let i=0;i<p.count;i++){const v=sums.get(key(i))!;normals.setXYZ(i,v.x,v.y,v.z)}normals.needsUpdate=true;
+  }
   g.computeBoundingSphere();return g;
 }
 function clothMaterial(original:T.MeshStandardMaterial,color:string,lite:boolean,shirt=false,decal?:T.Texture,profile?:Profile){
@@ -136,18 +143,22 @@ function createRig(t:Template,e:Entry,cheap:boolean,scene:T.Scene):Rig{
       o.geometry=personalize(o.geometry,e.look,name==='skin');geometry.push(o.geometry);
       if(name==='skin'){
         const s=cheap?new T.MeshLambertMaterial({vertexColors:true}):orig.clone();
-        s.color.set('#ffffff');s.vertexColors=true;m=s;
+        s.color.set('#ffffff');s.vertexColors=true;if(s instanceof T.MeshStandardMaterial){s.roughness=.77;s.metalness=0;s.normalScale.set(.5,.5)}m=s;
       }else if(name==='eyebrow'){m=orig.clone();(m as T.MeshStandardMaterial).color.set(e.look.hair)}
       else m=orig.clone();
     }else if(name==='kit_shirt')m=clothMaterial(orig,e.profile.shirt,cheap,true,e.decal,e.profile);
     else if(name==='kit_shorts')m=clothMaterial(orig,e.profile.trim,cheap);
     else if(name==='socks_solid')m=clothMaterial(orig,e.look.sock?e.profile.trim:e.profile.shirt,cheap);
-    else if(name==='kit_collar')m=clothMaterial(orig,e.profile.trim,cheap);
+    else if(name==='kit_collar'||name==='kit_trim')m=clothMaterial(orig,e.profile.trim,cheap);
+    else if(name==='boot_sole')m=clothMaterial(orig,'#292d32',cheap);
     else if(name==='kit_boots'){m=clothMaterial(orig,e.look.boot,cheap);if(m instanceof T.MeshStandardMaterial)m.roughness=.45}
     else m=orig.clone();
     o.material=m;materials.push(m);
   });
-  return {group,model,mixer:new T.AnimationMixer(model),actions:new Map(),active:[],materials,geometry,skeletons,template:t};
+  const feet:T.Bone[]=[];model.traverse(o=>{if(o instanceof T.Bone&&/^(foot|toe)_[lr]$/.test(o.name))feet.push(o)});
+  group.updateMatrixWorld(true);
+  const foot=new T.Vector3(),restFoot=feet.length?Math.min(...feet.map(b=>b.getWorldPosition(foot).y)):0;
+  return {group,model,mixer:new T.AnimationMixer(model),actions:new Map(),active:[],used:[],materials,geometry,skeletons,template:t,feet,restFoot,ground:0};
 }
 function disposeRig(r:Rig){
   r.mixer.stopAllAction();r.mixer.uncacheRoot(r.model);r.group.removeFromParent();
@@ -160,43 +171,43 @@ function sample(r:Rig,name:string,phase:number,weight:number,used:T.AnimationAct
     a=r.mixer.clipAction(clip);a.play();a.paused=true;r.actions.set(name,a)}
   a.enabled=true;a.setEffectiveWeight(weight);a.time=clamp(phase,0,.999)*a.getClip().duration;used.push(a);
 }
-function pose(r:Rig,a:Pose,f:Frame,cheer:boolean){
-  const speed=a.speed,run=smooth(2.6,6,speed),move=smooth(.12,1.6,speed);
-  const phase=wrap(a.stride/TAU),idle=wrap(f.time/2.43+a.p.id*.137);
-  const fall=a.fall>0,diving=Math.abs(a.dive)>.05;
-  const event=fall?'fall':diving?(a.dive>0?'diveRight':'diveLeft'):cheer?'celebrate':a.kick>.02?'shoot':'';
-  const w=event?(fall||diving||cheer?1:smooth(0,.3,a.kick)):0;
-  const used:T.AnimationAction[]=[];
-  sample(r,'idle',idle,(1-move)*(1-w),used);
-  sample(r,'jog',phase,move*(1-run)*(1-w),used);
-  sample(r,'sprint',phase,move*run*(1-w),used);
-  if(event){
-    const t=fall?clamp((1.6-a.fall)/.94,0,.96):diving?clamp(Math.abs(a.dive)*.83,0,.96):cheer?wrap(f.time/2.23):.40+(1-a.kick)*.58;
-    sample(r,event,t,w,used);
-  }
+const footPoint=new T.Vector3();
+function pose(r:Rig,a:Pose,f:Frame,cheer:boolean,near:boolean){
+  const v=motionPresentation({...a,time:f.time,id:a.p.id,cheer});
+  const used=r.used;used.length=0;
+  sample(r,'idle',v.idle,v.stand,used);
+  sample(r,'jog',v.phase,v.jog,used);
+  sample(r,'sprint',v.phase,v.sprint,used);
+  if(v.event)sample(r,v.event,v.eventPhase,v.w,used);
   for(const old of r.active)if(!used.includes(old))old.setEffectiveWeight(0);
-  r.active=used;r.mixer.update(0);
-  // Root movement is governed exclusively by the original simulation. The clips affect bones only.
-  r.group.position.set(a.x,fall?Math.min(.10,a.fall*.08):diving?.12:cheer?.06:move*.025*Math.abs(Math.sin(a.stride)),a.z);
-  r.group.rotation.set(fall?Math.sin(clamp((1.6-a.fall)*1.8,0,Math.PI))*1.23:0,a.angle,diving?a.dive*.75:0,'YXZ');
+  r.used=r.active;r.active=used;r.mixer.update(0);
+  const airborne=v.event==='celebrate'?.035*Math.abs(Math.sin(f.time*8)):v.event.startsWith('dive')?.06*Math.abs(a.dive):0;
+  r.group.position.set(a.x,airborne,a.z);r.group.rotation.set(0,a.angle,0,'YXZ');
+  if(v.grounded&&near&&r.feet.length){
+    r.group.updateMatrixWorld(true);
+    let min=Infinity;for(const foot of r.feet)min=Math.min(min,foot.getWorldPosition(footPoint).y);
+    const target=contactCorrection(min-airborne,r.restFoot);
+    r.ground+=(target-r.ground)*.45;r.group.position.y+=r.ground;
+  }else r.ground=0;
 }
 export function authoredSquad(scene:T.Scene,kits:string[],lite:boolean,overcast:boolean,identities?:readonly KitIdentity[]){
   let fallback:ReturnType<typeof procedural>|undefined=procedural(scene,kits,lite,overcast,identities);
-  let low:Template|undefined,high:Template|undefined,disposed=false;
+  let low:Template|undefined,high:Template|undefined,portrait:Template|undefined,disposed=false;
   const entries=new Map<number,Entry>();
   const profiles=[kitProfile(kits[0],identities?.[0],true),kitProfile(kits[1],identities?.[1],false)];
   const keepers=keeperColors(profiles[0].shirt,profiles[1].shirt).map((c,i)=>kitProfile(c,identities?.[i],i===0));
   const loader=new GLTFLoader();
   // Load local, versioned CC0 assets; never depend on an external server at play time.
-  const ready=Promise.allSettled([loader.loadAsync(asset('low')).then(template),lite?Promise.resolve(undefined):loader.loadAsync(asset('match')).then(template)]).then(results=>{
+  const ready=Promise.allSettled([loader.loadAsync(asset('low')).then(template),lite?Promise.resolve(undefined):loader.loadAsync(asset('match')).then(template),lite?Promise.resolve(undefined):loader.loadAsync(asset('portrait')).then(template)]).then(results=>{
     const l=results[0].status==='fulfilled'?results[0].value:undefined;
     const h=results[1].status==='fulfilled'?results[1].value:undefined;
-    if(disposed||!l){if(l)releaseTemplate(l);if(h)releaseTemplate(h);return false}
-    low=l;high=h;fallback?.dispose();fallback=undefined;return true;
+    const p=results[2].status==='fulfilled'?results[2].value:undefined;
+    if(disposed||!l){if(l)releaseTemplate(l);if(h)releaseTemplate(h);if(p)releaseTemplate(p);return false}
+    low=l;high=h;portrait=p;fallback?.dispose();fallback=undefined;return true;
   });
-  const selected=new Set<number>();let nextLOD=-Infinity;
+  const selected=new Set<number>();let nextLOD=-Infinity,portraitId:number|undefined;
   let previousRoster='',numbers:number[]=[];
-  function clear(e:Entry){if(e.low)disposeRig(e.low);if(e.high)disposeRig(e.high);e.decal.dispose()}
+  function clear(e:Entry){if(e.low)disposeRig(e.low);if(e.high)disposeRig(e.high);if(e.portrait)disposeRig(e.portrait);e.decal.dispose()}
   return {ready,isAuthored:()=>!!low,
     draw(f:Frame,camera?:T.Camera){
       if(!low){fallback?.draw(f);return}
@@ -206,24 +217,26 @@ export function authoredSquad(scene:T.Scene,kits:string[],lite:boolean,overcast:
         const ids=new Set(f.team.map(a=>a.p.id));for(const [id,e] of entries)if(!ids.has(id)){clear(e);entries.delete(id)}
       }
       if(f.time>=nextLOD||f.time<nextLOD-.7){
-        selected.clear();nextLOD=f.time+.32;
+        selected.clear();portraitId=undefined;nextLOD=f.time+.24;
         if(high){
           // Only a few close players use the higher-detail mesh. Broadcast stays lightweight.
           const p=camera?.position;
           const nearby=f.team.map(a=>({a,d:p?Math.hypot(a.x-p.x,p.y-.9,a.z-p.z):a.p.id===f.focus?0:100})).filter(v=>v.d<18).sort((a,b)=>a.d-b.d);
           for(const v of nearby.slice(0,4))selected.add(v.a.p.id);
+          if(portrait&&nearby[0]?.d<4.2)portraitId=nearby[0].a.p.id;
         }
       }
       for(const [i,a] of f.team.entries()){
         const profile=(a.keeper?keepers:profiles)[a.home?0:1],key=[profile.key,profile.shirt,a.keeper,numbers[i],a.p.ht,a.p.ln].join(':');
         let e=entries.get(a.p.id);
         if(!e||e.key!==key){if(e)clear(e);e={key,look:appearance(a.p),profile,decal:decals(profile,numbers[i],a.p.ln,lite)};entries.set(a.p.id,e)}
-        const useHigh=!!high&&selected.has(a.p.id);
-        const r=useHigh?(e.high??=createRig(high!,e,false,scene)):(e.low??=createRig(low,e,true,scene));
-        if(e.low)e.low.group.visible=!useHigh;if(e.high)e.high.group.visible=useHigh;
-        pose(r,a,f,!!f.celebrate&&a.home===focus?.home);
+        const usePortrait=!!portrait&&portraitId===a.p.id;
+        const useHigh=!usePortrait&&!!high&&selected.has(a.p.id);
+        const r=usePortrait?(e.portrait??=createRig(portrait!,e,false,scene)):useHigh?(e.high??=createRig(high!,e,false,scene)):(e.low??=createRig(low,e,true,scene));
+        if(e.low)e.low.group.visible=!usePortrait&&!useHigh;if(e.high)e.high.group.visible=useHigh;if(e.portrait)e.portrait.group.visible=usePortrait;
+        pose(r,a,f,!!f.celebrate&&a.home===focus?.home,usePortrait||useHigh||a.p.id===f.focus);
       }
     },
-    dispose(){disposed=true;fallback?.dispose();for(const e of entries.values())clear(e);entries.clear();if(low)releaseTemplate(low);if(high)releaseTemplate(high);low=high=undefined}
+    dispose(){disposed=true;fallback?.dispose();for(const e of entries.values())clear(e);entries.clear();if(low)releaseTemplate(low);if(high)releaseTemplate(high);if(portrait)releaseTemplate(portrait);low=high=portrait=undefined}
   };
 }

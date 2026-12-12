@@ -11,3 +11,5 @@ Both are explicitly released CC0 1.0 Universal by their source. MakeHuman/MPFB a
 CC0 legal text: https://creativecommons.org/publicdomain/zero/1.0/legalcode
 
 No upstream code or unrelated third-party content included. The binary blobs are byte-identical to their source.
+
+- player-01.glb (portrait tier): 78164162b12f9bc0e2ec4ad0b36ee2e990a698bf; same CC0 source and rig.

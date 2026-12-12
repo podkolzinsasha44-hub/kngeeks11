@@ -42,7 +42,7 @@ jobs:
 
   # Pushes to main or to a working branch go live; pull requests are only built and tested.
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref_name != 'codex/web-nextgen-performance'
     needs: build
     runs-on: ubuntu-latest
     env:

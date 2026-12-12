@@ -1,3 +1,6 @@
+# v3: cinematic LOD and grounded motion
+A third original CC0 source asset (19,358 triangles, 16 meshes) is available in Beauty for one character within 4.2m of the camera; remaining nearby athletes use match tier, far athletes low tier. Performance remains low-only. Face normals rebuilt and welded after morphs, skin shading and scalp variation improved, boot soles restored in close view. Contact correction for near athletes uses foot/toe joints and is bounded; locomotion transitions and recovery from falls blend weights, double-applied body tilt removed. No motion-capture or full IK yet, and no claim of photorealism. Physical iPhone performance remains unverified. New CI build is for the exact existing Sites preview; publication requires Sites access.
+
 # Character rendering · anatomical rig v2
 
 This version replaces the modular procedural mannequins with authored, continuous, skinned anatomical meshes from the CC0 character assets below. The previous renderer is retained only as a safe fallback while the files load or if loading fails. The fictional athlete base is not a real-player likeness and is not an EA asset.
