@@ -154,7 +154,7 @@ export function LiveMatchScreen({ id, onDone,manualStart=false,checkpoint,restor
           <button className="takeControl" disabled={seeking} onClick={()=>{replay(undefined);setPanel(undefined);control(true)}}>Управлять</button>
           <button className="press glass rounded-full px-3 h-11 text-sm" disabled={seeking} onClick={()=>{replay(undefined);setReady(false);setShow(!field)}}>{field?'Лента':'3D'}</button>
         </div>
-        <div className="scoreboard grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-2">
+        <div style={{"--home":H.primary,"--away":A.primary} as import("react").CSSProperties} className="scoreboard grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-2">
           <div className="flex flex-col items-center gap-1 min-w-0"><TeamBadge team={H} size={48} /><div className="font-display uppercase text-[14px] truncate max-w-full">{H.ru}</div></div>
           <div className="text-center">
             <motion.div key={score.join('-')} initial={{ scale: 0.79, opacity: 0.6 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 465, damping: 17 }} className="score-glass num text-[46px] leading-none">{score[0]}:{score[1]}</motion.div>

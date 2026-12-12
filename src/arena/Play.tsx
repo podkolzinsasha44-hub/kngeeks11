@@ -24,7 +24,8 @@ export function Play({
   const radar=useRef<HTMLCanvasElement>(null),wide=useRef(false);
   const field = live.field!,
     canvas = useRef<HTMLCanvasElement>(null),
-    hud = useRef<HTMLDivElement>(null);
+    hud = useRef<HTMLDivElement>(null),
+    score=useRef<HTMLElement>(null),clock=useRef<HTMLTimeElement>(null);
   const [error, fail] = useState(false),
     [paused, pause] = useState(false),
     [ai, watch] = useState(false);
@@ -98,13 +99,9 @@ export function Play({
         if(radar.current)drawRadar(radar.current,pose,kits);
         const seconds = Math.floor((field.ticks * 60) / field.minuteTicks),
           p = pose.team.find((q) => q.p.id === pose.focus);
-        hud.current!.textContent =
-          (field.attacksRight(home)?'→ ':'← ')+teams[0]+' '+live.score().join(' : ')+' '+teams[1] +
-          '   /   ' +
-          Math.floor(seconds / 60) +
-          ':' +
-          String(seconds % 60).padStart(2, '0') +
-          '   ·   ' +
+        score.current!.textContent=live.score().join(' : ');
+        clock.current!.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+        hud.current!.textContent=(field.attacksRight(home)?'→ ':'← ')+
           (p ? surname(p.p) : '') +
           '   ·   ' +
           (live.done ? 'Матч завершён' : pose.label);
@@ -142,7 +139,10 @@ export function Play({
     <div className="gameplay">
       <canvas ref={canvas} />
       <canvas className="playRadar" ref={radar} width={210} height={136} aria-label="Мини-карта" />
-      <div className="playHUD" ref={hud} />
+      <div className="playHUD"><div className="matchBug">
+        <span style={{borderColor:kits[0]}}>{teams[0]}</span><b ref={score}/>
+        <span style={{borderColor:kits[1]}}>{teams[1]}</span><time ref={clock}/>
+      </div><div ref={hud} className="onBall"/></div>
       <div className="playOptions">
         {!error && !live.done && (
           <>

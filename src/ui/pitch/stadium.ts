@@ -1,3 +1,4 @@
+import {pitchCamera} from './camera';
 import { surface,rainfall } from './surface';
 import type { Weather } from '../../engine/football';
 import { squadRenderer } from './players';
@@ -185,23 +186,10 @@ export function stadium(canvas:HTMLCanvasElement,kits:string[],lite:boolean,sky:
     ball.scale.setScalar(.68);ball.position.set(b.x,Math.max(.15,b.y),b.z);
     ball.rotation.set(b.z*5,0,-b.x*5);
     shadow(b.x,b.z,.24);shadows.instanceMatrix.needsUpdate=true;
-    const x=clamp(panX*.68+b.x*.32,close?-52:-46,close?52:46),z=panZ*.64+b.z*.36;
-    const aspect=camera.aspect;
+    const view=pitchCamera(panX,panZ,b,camera.aspect,wide,close);
     scene.fog=wide?null:haze;
-    if(wide){
-      const s=Math.max(1,1.65/aspect);
-      camera.position.set(0,94*s,43*s);camera.lookAt(0,0,0);
-    }else{
-      const k=clamp(1.04/aspect,.83,1.42);
-      if(close){
-        const rise=clamp(b.y-1,0,4);
-        camera.position.set(x*.94,(4.1+rise*.55)*k,z+(10.7+rise)*k);
-        camera.lookAt(x,.88+rise*.56,z-.65);
-      }else{
-        camera.position.set(x*.84,12.4*k,z*.91+26.3*k);
-        camera.lookAt(x,.4,z-1.7);
-      }
-    }
+    camera.position.set(view.x,view.y,view.z);
+    camera.lookAt(view.tx,view.ty,view.tz);
     if(frame.celebrate||rippling){
       if(!rippling)impact=t;
       rippling=!!frame.celebrate;

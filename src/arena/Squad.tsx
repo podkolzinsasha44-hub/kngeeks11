@@ -4,7 +4,7 @@ import {nextUserGame} from '../engine/season';
 import {club,gameLabel} from '../engine/ucl';
 import { kits } from '../ui/pitch/TV';
 import { useKeep } from '../ui/keep';
-import { lazy, Suspense, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useRef, useState, type CSSProperties } from 'react';
 import {
   lineupValid,
   available,
@@ -45,6 +45,11 @@ export function Squad({
   close?: () => void;
   profile?: (id: number) => void;
 }) {
+  const strip=useRef<HTMLDivElement>(null);
+  const shiftBench=(direction:number)=>{
+    const row=strip.current;
+    if(row)row.scrollBy({left:direction*Math.max(92,row.clientWidth-105),behavior:'smooth'});
+  };
   const t = L.teams[L.user],
     ln = t.lineup,
     roles = FORMATIONS[ln.form],
@@ -245,10 +250,11 @@ export function Squad({
         </article>
       </section>
       <footer>
-        <button onClick={() => toggle(!reserve)}>
+        <button onClick={() => {toggle(!reserve);strip.current?.scrollTo(0,0)}}>
           {reserve ? 'Резерв' : 'Запасные'} ({reserve ? res.length : bench.length}) ⇄
         </button>
-        <div>
+        <button className="benchStep" aria-label="Назад по скамейке" onClick={()=>shiftBench(-1)}>‹</button>
+        <div ref={strip}>
           {(reserve ? res : bench.map((i) => L.players[i])).filter(Boolean).map((q) => (
             <button key={q.id} aria-pressed={id === q.id} onClick={() => choose(q)}>
               <PlayerPhoto p={q} L={L} size={34} />
@@ -261,6 +267,7 @@ export function Squad({
             </button>
           ))}
         </div>
+        <button className="benchStep" aria-label="Дальше по скамейке" onClick={()=>shiftBench(1)}>›</button>
       </footer>
     </main>
   );

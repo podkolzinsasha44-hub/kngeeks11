@@ -66,7 +66,7 @@ function MatchReview({ params }: { params: Record<string, unknown> }) {
           <div className="flex-1 text-center text-[12.5px] text-muted">{comp} · {dateLong(g.day)}</div>
           <div className="w-11" />
         </div>
-        <div className="scoreboard grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-3">
+        <div style={{"--home":H.primary,"--away":A.primary} as import("react").CSSProperties} className="scoreboard grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-3">
           <div className="flex flex-col items-center gap-1 min-w-0"><TeamBadge team={H} size={52} /><div className="font-display uppercase text-[15px] truncate max-w-full">{H.ru}</div></div>
           <div className="text-center">
             <motion.div key={`${score[0]}-${score[1]}`} initial={{ scale: 0.79, opacity: 0.6 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 465, damping: 17 }} className="score-glass num text-[46px] leading-none">{score[0]}:{score[1]}</motion.div>
