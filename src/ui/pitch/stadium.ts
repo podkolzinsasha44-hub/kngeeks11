@@ -1,3 +1,5 @@
+import { surface,rainfall } from './surface';
+import type { Weather } from '../../engine/football';
 import { squadRenderer } from './players';
 import { stands,matchBall } from './stands';
 import type {Frame} from '../../engine/field';
@@ -53,14 +55,17 @@ function turf(){
   return tex;
 }
 
-export function stadium(canvas:HTMLCanvasElement,kits:string[],lite:boolean){
+export function stadium(canvas:HTMLCanvasElement,kits:string[],lite:boolean,sky:Weather='clear',wear=.3){
+  const overcast=sky==='rain'||sky==='overcast';
   const renderer=new T.WebGLRenderer({canvas,antialias:!lite,alpha:false,powerPreference:'low-power'});
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.2,450);
   scene.background=new T.Color('#081731');
-  const haze=new T.Fog('#161c29',34,105);
-  const sun=new T.DirectionalLight('#fff1d2',2.05);
+  const haze=new T.Fog(overcast?'#52627c':'#161c29',overcast?24:34,overcast?89:105);
+  const drops=rainfall(scene,!lite&&sky==='rain');
+  const sun=new T.DirectionalLight(overcast?'#ecf5ff':'#fff1d2',overcast?1.12:2.05);
   sun.position.set(-15,25,-10);scene.add(sun,new T.HemisphereLight('#f0f8ff','#8ba1b7',1.9));
-  const map=turf(), plane=new T.Mesh(new T.PlaneGeometry(120,80),new T.MeshBasicMaterial({map}));
+  const map=turf(),grass=surface(map,sky,wear,lite);
+  const plane=new T.Mesh(new T.PlaneGeometry(120,80),grass.mat);
   plane.rotation.x=-Math.PI/2;scene.add(plane);
   const cube=new T.BoxGeometry(), cloth=new T.MeshLambertMaterial();
   const arena=new T.InstancedMesh(cube,cloth,512);
@@ -101,7 +106,7 @@ export function stadium(canvas:HTMLCanvasElement,kits:string[],lite:boolean){
     }
   }
   const releaseStands=stands(scene,kits,lite);
-  const squad=squadRenderer(scene,kits,lite);
+  const squad=squadRenderer(scene,kits,lite,overcast);
   const ad=document.createElement('canvas');
   ad.width=1024;ad.height=64;
   const ctx=ad.getContext('2d')!;
@@ -171,6 +176,7 @@ export function stadium(canvas:HTMLCanvasElement,kits:string[],lite:boolean){
     panX+=(b.x-panX)*blend;panZ+=(b.z-panZ)*blend;lastTime=t;
     shadows.count=0;
     const active=frame.team.find(r=>r.p.id===frame.focus);
+    drops?.update(t);
     squad.draw(frame);
     for(const a of frame.team){
       shadow(a.x+.16,a.z+.08,.63);
@@ -216,7 +222,7 @@ export function stadium(canvas:HTMLCanvasElement,kits:string[],lite:boolean){
     quality=Math.max(.85,Math.min(quality,renderer.getPixelRatio())*.81);
     resize();
   },dispose(){
-    observer.disconnect();map.dispose();releaseStands();squad.dispose();leather.dispose();shadowMap.dispose();adMap.dispose();
+    observer.disconnect();drops?.dispose();grass.grain.dispose();map.dispose();releaseStands();squad.dispose();leather.dispose();shadowMap.dispose();adMap.dispose();
     for(const obj of [plane,arena,net,ball,ring,shadows,boards]){
       obj.geometry.dispose();obj.material.dispose();
       if(obj instanceof T.InstancedMesh)obj.dispose();

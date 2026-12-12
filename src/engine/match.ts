@@ -6,7 +6,7 @@ import { finishBonus, intensity } from './style';
 // Constants are calibrated against real league totals (scripts/calibrate.ts).
 // The engine does not know which club a human manages: both sides go through exactly the same code.
 
-import { next, normal } from './rng';
+import { next, normal, getState, seedState, useState_ } from './rng';
 import { FORMATIONS, PHASE, adjust, condition, familiarity, slotRating, strengthOf, type OnPitch, type Strength } from './lineup';
 import type { GameEvent, GameResult, KeeperAttrs, Lineup, OutfieldAttrs, Player, Role, Tactic } from './types';
 import { clamp, keeperOvr } from './util';
@@ -40,6 +40,8 @@ export const K = {
 export const MEAN_XG = K.MIX.reduce((s, [w, x]) => s + w * x, 0);
 
 export interface MatchSide {
+  links?:Record<string,number>;
+  fans?:number;
   tempoPlan?: import('./types').Team['tempoPlan'];
   id: string;
   short: string;
@@ -62,6 +64,9 @@ export interface MatchOpts {
   /** Injury rate multiplier (the "injuries and cards" setting, same for both teams). */
   inj?: number;
   fieldSeed?: number;
+  weather?:import('./football').Weather;
+  manager?:string;
+  background?:boolean;
   detail?: boolean;
   subs?: number;
 }
@@ -97,8 +102,9 @@ interface Side {
 }
 
 // Render data is transient. It never advances the career RNG or changes a match.
-export type FieldSide = Pick<LiveSide,'tactic'> & {form?:Lineup['form']; on: Pick<OnPitch,'p'|'slot'|'cond'>[]};
+export type FieldSide = Pick<LiveSide,'tactic'> & {staff?:MatchSide; form?:Lineup['form']; on: Pick<OnPitch,'p'|'slot'|'cond'>[]};
 export interface Attempt {
+  weather?:MatchOpts["weather"];wear?:number;
   film?: Frame[];
   deflection?: string;
   minute: number;
@@ -233,7 +239,7 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
   const events: GameEvent[] = [];
   const attempts: Attempt[] = [];
   const snapshot = (side: Side): FieldSide => ({
-    form: side.in.lineup.form, tactic: side.in.tactic, on: side.on.map(({p,slot,cond})=>({p,slot,cond})),
+    staff:side.in, form: side.in.lineup.form, tactic: side.in.tactic, on: side.on.map(({p,slot,cond})=>({p,slot,cond})),
   });
   const recordShot = (att: Side, minute: number, shooter: number, penalty: boolean) => {
     const shot = shotsMap[shotsMap.length-1];
@@ -445,8 +451,8 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
     if(field?.inFlight)return;
     const heat = (Math.abs(diff) <= 1 ? 1.05 : 0.85) * (minute > 75 ? 1.25 : minute < 20 ? 0.7 : 1);
     let dirty = false;
-    if (discipline(H, minute, heat * (o.neutral ? 1 : 0.94))) dirty = true;
-    if (discipline(A, minute, heat * (o.neutral ? 1 : 1.06))) dirty = true;
+    if (!field && discipline(H, minute, heat * (o.neutral ? 1 : 0.94))) dirty = true;
+    if (!field && discipline(A, minute, heat * (o.neutral ? 1 : 1.06))) dirty = true;
     if (knocks(H, minute)) dirty = true;
     if (knocks(A, minute)) dirty = true;
     if (minute === 60 || minute === 70 || minute === 78 || minute === 86 || minute === 100 || minute === 110) {
@@ -510,7 +516,7 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
       shH: H.shots, shA: A.shots, onH: H.onT, onA: A.onT,
       xgH: Math.round(H.xg * 100) / 100, xgA: Math.round(A.xg * 100) / 100,
       posH: possN ? possH / possN : 0.5,
-      events, mom, shotsMap, injuries, momentum,
+      events, mom, shotsMap, injuries, momentum, facts:field?.stats,
     };
     box = { result, players: all, home, away, attempts };
   };
@@ -525,19 +531,28 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
     att.shots++;scorer.sh++;att.xg+=s.xg;
     momentum[Math.min(17,Math.floor((m-1)/5))]+=(s.home?1:-1)*s.xg;
     shotsMap.push({team:att.in.id,x:s.x/105+.5,y:s.z/68+.5,goal:s.outcome==='goal',xg:s.xg});
-    recordShot(att,m,s.shooter,false);
+    if(detail)recordShot(att,m,s.shooter,!!s.penalty);
     const attempt=attempts[attempts.length-1];
-    attempt.outcome=s.outcome;attempt.film=s.film;attempt.deflection=s.deflection;
+    if(attempt){attempt.weather=o.weather;attempt.wear=field?.stats.wear;attempt.outcome=s.outcome;attempt.film=s.film;attempt.deflection=s.deflection;}
     if(s.outcome!=='miss')att.onT++;
     if(s.outcome==='goal'){
       const assist=att.on.find(r=>r.p.id===s.passer);
-      if(assist){assist.st.a++;attempt.passer=s.passer}
+      if(assist){assist.st.a++;if(attempt)attempt.passer=s.passer}
       scorer.g++;att.goals++;if(keeper)keeper.st.ga++;
-      ev({m,type:'goal',team:att.in.id,players:assist?[s.shooter,assist.p.id]:[s.shooter],score:[H.goals,A.goals],text:'Гол! '+nm(shooter.p)+(assist?' · пас '+nm(assist.p):'')});
+      ev({m,type:s.penalty?'pen':'goal',team:att.in.id,players:assist?[s.shooter,assist.p.id]:[s.shooter],score:[H.goals,A.goals],text:(s.penalty?'Гол с пенальти! ':'Гол! ')+nm(shooter.p)+(assist?' · пас '+nm(assist.p):'')});
     }else if(s.outcome==='save'&&keeper){
       keeper.st.sv++;
-      ev({m,type:'save',team:dfn.in.id,players:[keeper.p.id,s.shooter],text:nm(keeper.p)+' отражает удар'});
-    }else ev({m,type:'chance',team:att.in.id,players:[s.shooter],text:s.deflection?s.deflection+' · '+nm(shooter.p):nm(shooter.p)+' бьёт мимо'});
+      ev({m,type:s.penalty?'penmiss':'save',team:dfn.in.id,players:[keeper.p.id,s.shooter],text:nm(keeper.p)+' отражает удар'});
+    }else ev({m,type:s.penalty?'penmiss':'chance',team:att.in.id,players:[s.shooter],text:s.deflection?s.deflection+' · '+nm(shooter.p):nm(shooter.p)+' бьёт мимо'});
+  }, o, (home,id,type,text,card)=>{
+    const side=home?H:A;
+    const player=side.on.find(r=>r.p.id===id);
+    ev({m,type,text,team:side.in.id,players:player?[id]:[]});
+    if(!player||!card||side.on.length<=7)return;
+    const red=card==='red'||player.st.yc>0;
+    if(card==='yellow')player.st.yc++;
+    if(red){sendOff(side,player,m);refresh(side,m);sync()}
+    ev({m,type:red?'red':'yellow',team:side.in.id,players:[id],text:(red?'Удалён: ':'Жёлтая карточка: ')+nm(player.p)});
   });
   const minuteEnd = () => {
     if (box) return;
@@ -562,17 +577,32 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
   };
 
   const sync=()=>field?.sync([snapshot(H),snapshot(A)]);
+  // The world may advance between UI frames. Match-only draws must stay private.
+  const stream=seedState((o.fieldSeed??0)^0x493aae);
+  const closeMinute=()=>{
+    const world=getState();
+    useState_(stream);
+    const refreshAt=m%10===0||m===78||m===86;
+    const count=H.subs+A.subs+H.on.length+A.on.length;
+    try{minuteEnd()}finally{useState_(world)}
+    if(refreshAt||count!==H.subs+A.subs+H.on.length+A.on.length)sync();
+    if(field&&!box&&(m===46||m===91||m===106))field.kickoff(m===91);
+  };
   const step=()=>{
     if(!field||box)return;
     field.step();
     possH+=Number(field.owner.home);possN++;
     if(field.ticks%(60*HZ)===0){
-      minuteEnd();sync();
-      if(!box&&(m===46||m===91||m===106))field.kickoff(m===91);
+      closeMinute();
     }
   };
   const tick=()=>{
     if(!field){minuteEnd();return}
+    if(o.background){
+      const diff=gap(H.str,A.str);
+      possH+=field.compressedMinute(m,diff,gap(A.str,H.str));possN++;
+      closeMinute();return;
+    }
     const minute=m;
     while(!box&&m===minute)step();
   };

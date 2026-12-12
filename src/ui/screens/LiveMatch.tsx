@@ -1,3 +1,4 @@
+import { sky } from '../../engine/football';
 import { TV } from '../pitch/TV';
 import { HZ } from '../../engine/field';
 
@@ -15,7 +16,7 @@ import { PlayerPhoto, TeamBadge } from '../components/media';
 import { dateLong, dispName, ROLE_RU } from '../format';
 import { horn } from '../sound';
 
-export const EVENT_ICON: Partial<Record<GameEvent['type'], string>> = { goal: '⚽', pen: '⚽', yellow: '🟨', red: '🟥', sub: '🔁', injury: '✚', save: '🧤', chance: '💨', penmiss: '❌', half: '⏸', end: '🏁', shootout: '🎯', kickoff: '▶️', tactic: '📋' };
+export const EVENT_ICON: Partial<Record<GameEvent['type'], string>> = { corner:'🚩',offside:'⚑',free:'◉',foul:'⚠',goal: '⚽', pen: '⚽', yellow: '🟨', red: '🟥', sub: '🔁', injury: '✚', save: '🧤', chance: '💨', penmiss: '❌', half: '⏸', end: '🏁', shootout: '🎯', kickoff: '▶️', tactic: '📋' };
 
 // One match per game id: a re-render (or React's double rendering in development) never starts it twice.
 const running = new Map<number, LiveMatch>();
@@ -94,7 +95,7 @@ export function LiveMatchScreen({ id, onDone }: { id: number; onDone: () => void
       <header className="relative pt-safe px-2 shrink-0">
         <div className="flex items-center h-12">
           <button onClick={finish} className="press h-11 px-3 flex items-center gap-1 text-[13px] text-muted" aria-label="Досыграть"><Icon name="ff" size={16} /> Итог</button>
-          <div className="flex-1 text-center text-[12.5px] text-muted truncate">{gameLabel(g)} · {dateLong(g.day)}</div>
+          <div className="flex-1 text-center text-[12.5px] text-muted truncate">{gameLabel(g)} · {dateLong(g.day)}<div className="text-[11px] text-muted">{sky[pitch.stats.weather]} · {pitch.stats.strictness>1.12?"Строгий судья":pitch.stats.strictness<.89?"Судья даёт играть":"Обычное судейство"}</div></div>
           <button className="press glass rounded-full px-3 h-11 text-sm" onClick={()=>{setReady(false);setShow(!field)}}>{field?'Лента':'3D'}</button>
         </div>
         <div className="scoreboard grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-2">

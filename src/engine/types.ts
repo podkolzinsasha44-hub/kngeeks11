@@ -191,6 +191,7 @@ export interface Coach {
 }
 
 export interface Team {
+  sharedMinutes?: Record<string,number>;
   tempoPlan?: 'early' | 'late';
   id: string;
   /** League of the club. Clubs from outside the simulated leagues (Champions League guests) carry 'EXT'. */
@@ -564,7 +565,7 @@ export interface League {
 export interface GameEvent {
   /** Minute of the match (1..120). */
   m: number;
-  type: 'goal' | 'yellow' | 'red' | 'sub' | 'injury' | 'half' | 'end' | 'chance' | 'save' | 'pen' | 'penmiss' | 'shootout' | 'kickoff' | 'tactic';
+  type: 'foul' | 'offside' | 'corner' | 'free' | 'goal' | 'yellow' | 'red' | 'sub' | 'injury' | 'half' | 'end' | 'chance' | 'save' | 'pen' | 'penmiss' | 'shootout' | 'kickoff' | 'tactic';
   team: string;
   text: string;
   players?: number[];
@@ -575,6 +576,7 @@ export interface GameEvent {
 }
 
 export interface GameResult {
+  facts?: import('./football').MatchFacts;
   hs: number;
   as: number;
   et: boolean;

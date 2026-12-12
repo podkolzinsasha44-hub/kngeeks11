@@ -33,12 +33,12 @@ function sculpt(rows:Ring[],n:number){
   return geo;
 }
 
-export function squadRenderer(scene:T.Scene,kits:string[],lite:boolean){
+export function squadRenderer(scene:T.Scene,kits:string[],lite:boolean,overcast:boolean){
   const cloth=new T.MeshLambertMaterial();
   const batches:T.InstancedMesh[]=[];
   const projected:T.InstancedMesh[]=[];
-  const soft=new T.MeshBasicMaterial({color:'#0a1623',opacity:.31,transparent:true,depthWrite:true,depthFunc:T.LessDepth});
-  const project=new T.Matrix4().set(1,.79,0,0, 0,0,0,.022, 0,.38,1,0, 0,0,0,1);
+  const soft=new T.MeshBasicMaterial({color:'#0a1623',opacity:overcast?.12:.31,transparent:true,depthWrite:true,depthFunc:T.LessDepth});
+  const project=new T.Matrix4().set(1,overcast?.32:.79,0,0, 0,0,0,.022, 0,.38,1,0, 0,0,0,1);
   function batch(geometry:T.BufferGeometry,count:number,mat=cloth){
     const mesh=new T.InstancedMesh(geometry,mat,count);
     mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -110,6 +110,16 @@ export function squadRenderer(scene:T.Scene,kits:string[],lite:boolean){
         g.fillStyle=shirt;g.fillRect(0,0,512,171);
         g.fillStyle='#00000016';
         for(let i=0;i<512;i+=16)g.fillRect(i,0,7,171);
+        if(!lite){
+          g.fillStyle='#ffffff12';
+          for(let row=0;row<170;row+=4)g.fillRect(0,row,512,1);
+          for(let fold=0;fold<16;fold++){
+            const start=fold*34;
+            const draw=g.createLinearGradient(start,0,start+28,0);
+            draw.addColorStop(0,'#00000000');draw.addColorStop(.57,'#070d2636');draw.addColorStop(1,'#ffffff08');
+            g.fillStyle=draw;g.beginPath();g.moveTo(start,148);g.lineTo(start+27,155);g.lineTo(start+10,73);g.fill();
+          }
+        }
         g.fillStyle=accent;
         for(const x of [126,379])g.fillRect(x,0,9,171);
         g.fillRect(0,153,512,4);g.fillRect(0,0,512,15);
@@ -123,15 +133,15 @@ export function squadRenderer(scene:T.Scene,kits:string[],lite:boolean){
         }
         g.restore();
       }
-      const run=clamp(a.speed/6.5,0,1);
+      const run=clamp((a.speed-1.05)/3.7,0,1);
       const cheer=f.celebrate&&a.home===active?.home;
       const fall=clamp(Math.min((1.6-a.fall)*3.3,a.fall*2),0,1);
       const dive=Math.abs(a.dive);
       const gait=Math.min(1,a.speed/.95);
       const phase=a.stride, oscillation=Math.sin(phase);
-      const pitch=.045+.24*run+.12*a.kick+(a.keeper?.15:0)+fall*.25;
+      const pitch=.035+.31*run+.12*a.kick+(a.keeper?.15:0)+fall*.25;
       const h=1.01+(id%12)*.008;
-      const hip=.928+(.036*Math.cos(2*phase)-.04)*run-(a.keeper?.105:0)-fall*.18;
+      const hip=.928+(.062*Math.sin(phase)**2-.032)*run-(a.keeper?.105:0)-fall*.18;
       root.position.set(a.x,fall*.3+dive*.23+(cheer?.27*Math.abs(Math.sin(f.time*8)):0),a.z);
       root.rotation.set(fall*1.41+a.dive*1.37,a.angle,0,'XYZ');
       root.scale.setScalar(h);root.updateMatrix();
@@ -156,8 +166,8 @@ export function squadRenderer(scene:T.Scene,kits:string[],lite:boolean){
         const theta=phase+(s<0?Math.PI:0);
         const swing=Math.sin(theta),lift=Math.max(0,Math.cos(theta));
         const kick=s===1?a.kick:0;
-        const ankleZ=(.217+.236*run)*gait*swing+kick*.61+(a.keeper?.052*s:0);
-        const ankleY=.09+gait*lift*(.09+.295*run)+kick*.32;
+        const ankleZ=(.207+.305*run)*gait*swing+kick*.61+(a.keeper?.052*s:0);
+        const ankleY=.09+gait*lift*(.065+.365*run)+kick*.32;
         const dist=Math.min(.878,Math.hypot(hip-ankleY,ankleZ));
         const mid=Math.atan2(-ankleZ,hip-ankleY),flex=Math.acos(dist/.88);
         const thigh=mid-flex,shin=mid+flex;
@@ -170,8 +180,8 @@ export function squadRenderer(scene:T.Scene,kits:string[],lite:boolean){
         put(tube,side,fy+.307*Math.cos(shin),fz+.307*Math.sin(shin),.139,.038,.15,accent,shin);
         put(boot,side,fy-.082,fz+.052,1,1,1,boots,lift*.44-kick*.45);
         put(detail,side,fy-.074,fz+.056,.142,.038,.291,'#161928',lift*.44-kick*.45);
-        const arm=cheer||dive>.2?-2.68:s*oscillation*gait*(.53*run+.24)+.36;
-        const elbow=arm-.5-.9*run;
+        const arm=cheer||dive>.2?-2.68:s*oscillation*gait*(.76*run+.2)+.32;
+        const elbow=arm-.36-1.1*run;
         const spread=.2+.15*run+.58*a.kick;
         const sx=.205*s;
         const ex=sx+.31*s*Math.sin(spread),ey=.448-.31*Math.cos(arm)*Math.cos(spread),ez=-.31*Math.sin(arm);

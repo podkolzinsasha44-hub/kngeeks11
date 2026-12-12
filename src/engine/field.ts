@@ -1,19 +1,21 @@
-import { FORMATIONS,slotXY } from './lineup';
-import type { FieldSide } from './match';
+import { FORMATIONS,slotXY,familiarity } from './lineup';
+import { instincts, facts, pair, understanding, offsideAtPass, type MatchFacts } from './football';
+import { intensity,finishBonus } from './style';
+import type { FieldSide,MatchOpts } from './match';
 import type { Player } from './types';
-import { clamp } from './util';
+import { clamp,dispName } from './util';
 
 export const HZ=30;
 const dt=1/HZ;
 type XY={x:number;z:number};
 const sq=(a:XY,b:XY)=>(a.x-b.x)**2+(a.z-b.z)**2;
 export type Pose=XY & {p:Player;home:boolean;keeper:boolean;angle:number;stride:number;speed:number;kick:number;fall:number;dive:number};
-type Man=Pose & {vx:number;vz:number;tx:number;tz:number;u:number;v:number;cond:number;shift:number;run:number};
+type Man=Pose & {base:number;confidence:number;load:number;starter:boolean;booked:boolean;traits:ReturnType<typeof instincts>;vx:number;vz:number;tx:number;tz:number;u:number;v:number;cond:number;shift:number;run:number};
 export interface Frame {
   time:number; team:Pose[]; ball:XY & {y:number}; focus:number; label:string; celebrate?:boolean;
 }
 export interface Finish {
-  home:boolean; shooter:number; passer?:number; deflection?:string; outcome:'goal'|'save'|'miss';
+  penalty?:boolean; home:boolean; shooter:number; passer?:number; deflection?:string; outcome:'goal'|'save'|'miss';
   x:number; z:number; xg:number; film:Frame[];
 }
 type Strike=Omit<Finish,'outcome'|'film'> & {dir:number;reaction:number;reach:number};
@@ -56,10 +58,183 @@ export class Field {
   passes=0;
   steals=0;
   falls=0;
-  constructor(seed:number,sides:FieldSide[],private report:(s:Finish)=>void){
+  constructor(seed:number,sides:FieldSide[],private report:(s:Finish)=>void,private opts:MatchOpts={},
+    private notify:(home:boolean,id:number,type:'foul'|'offside'|'corner'|'tactic'|'free',text:string,card?:'red'|'yellow')=>void=()=>{}){
+    this.stats=facts(opts.weather??'clear',seed);
     this.random=seed;
     this.sync(sides);
     this.kickoff(true);
+  }
+  readonly stats:MatchFacts;
+  private staff:FieldSide[]=[];
+  private score=[0,0];
+  private bond=new Map<number,Map<number,number>>();
+  private lanes=[[0,0,0],[0,0,0]];
+  private exploit=[0,0];
+  private cover=[0,0];
+  private changes=[0,0];
+  private flags=new Set<number>();
+  private restart?:'penalty'|'corner'|'throw'|'direct'|'indirect'|'goal';
+  private passFrom?:Man;
+  private get minute(){return Math.max(1,Math.ceil(this.ticks/(HZ*60)))}
+  private tactic(home:boolean){
+    const i=+!home;
+    return clamp(this.tactics[i]+this.changes[i]+(intensity(this.staff[i].staff?.tempoPlan,this.minute)-1)*1.75,-1.4,1.4);
+  }
+  private regroup(){
+    const minute=this.minute;
+    for(const i of [0,1]){
+      const side=this.staff[i],staff=side.staff;
+      const diff=this.score[i]-this.score[1-i];
+      const leader=side.on.find(a=>a.p.id===staff?.lineup.cap)?.p.pers.lead??9;
+      const awayPressure=(!this.opts.neutral&&i===1)?(this.staff[0].staff?.fans??50)/100:0;
+      const pressure=awayPressure*.055+(minute>=75&&diff<=0?.08:.01);
+      if(minute>=15&&minute!==90&&minute!==120&&minute%15===0&&staff&&staff.id!==this.opts.manager){
+        const own=this.lanes[i],opp=this.lanes[1-i];
+        const channel=Math.max(...own)?own.indexOf(Math.max(...own))-1:0;
+        const danger=Math.max(...opp)?opp.indexOf(Math.max(...opp))-1:0;
+        const read=clamp(staff.coach/90,.4,1);
+        this.exploit[i]=channel*read;this.cover[i]=danger*read;
+        this.changes[i]=clamp((diff<0?1:diff>0?-.75:0)*(minute>=60?1:.45)*read,-1,1);
+        const plan=diff<0?'усиливает прессинг':diff>0?'опускает линию защиты':'меняет направление атак';
+        const flank=channel===0?'центр':channel<0?'левый фланг':'правый фланг';
+        const text=staff.short+' '+plan+' · '+flank;
+        this.stats.adaptations.push(minute+'′ '+text);
+        this.notify(!i,0,'tactic',text);
+      }
+      for(const a of this.men)if(+!a.home===i){
+        a.confidence*=.93;
+        const fatigue=clamp(a.load/(10500+a.p.r.sta*105),0,1);
+        a.cond=a.base*clamp(1+a.confidence+(leader-10)*.0015-pressure*(1-a.traits.nerve)
+          -fatigue*(this.stats.weather==='heat'?.15:.085),.72,1.1);
+      }
+    }
+    if(minute%15===0)this.lanes=[[0,0,0],[0,0,0]];
+  }
+  private whistle(offender:Man,victim:Man,inside:boolean){
+    const i=+!offender.home,r=offender.p.r;
+    const dis='dis' in r?r.dis:70;
+    this.stats.fouls[i]++;
+    const severity=this.stats.strictness*(1+(65-dis)*.009);
+    const card=this.rand();
+    const sanction=card<.004*severity*(this.opts.cards?.r??1)?'red':
+      card<.181*severity*(this.opts.cards?.y??1)*(offender.booked?.22:1)?'yellow':undefined;
+    offender.booked ||= !!sanction;
+    this.notify(offender.home,offender.p.id,'foul',dispName(offender.p)+' нарушает правила · '+(inside?'пенальти':'штрафной'),sanction);
+    if(inside)this.stats.penalties[1-i]++;
+    if(!this.opts.background){
+      victim.fall=1.6;this.falls++;
+      this.placeKick(victim.home,inside?'penalty':'direct',victim.x,victim.z);
+    }
+  }
+  private taker(home:boolean,penalty:boolean){
+    const named=this.staff[+!home].staff?.lineup.pen;
+    let best=this.closest(home,this.ball),grade=-1;
+    for(const a of this.men)if(a.home===home&&!a.keeper){
+      const quality=penalty&&a.p.id===named?1000:attr(a,'sho')*.5+attr(a,penalty?'att':'pas')*.5+a.traits.nerve*7;
+      if(quality>grade){best=a;grade=quality}
+    }
+    return best;
+  }
+  private placeKick(home:boolean,kind:NonNullable<Field['restart']>,x:number,z:number){
+    const d=home?this.direction:-this.direction;
+    this.restart=kind;this.pause=kind==='penalty'?3:1.75;
+    this.flags.clear();this.passFrom=this.provider=undefined;this.free=false;
+    const penalty=kind==='penalty',corner=kind==='corner';
+    this.pickup=penalty?{x:d*41.5,z:0}:{x:clamp(x,-52,52),z:clamp(z,-33.5,33.5)};
+    this.receiver=kind==='throw'?this.closest(home,this.pickup):kind==='goal'?
+      this.men.find(a=>a.keeper&&a.home===home)??this.closest(home,this.pickup):this.taker(home,penalty);
+    this.action=penalty?'Пенальти':corner?'Угловой':kind==='direct'?'Штрафной':kind==='throw'?'Аут':kind==='goal'?'От ворот':'Свободный удар';
+    if(corner){
+      this.stats.corners[+!home]++;
+      this.notify(home,this.receiver.p.id,'corner','Угловой · '+dispName(this.receiver.p));
+    }
+    Object.assign(this.ball,this.pickup,{y:.13,vx:0,vz:0,vy:0});
+  }
+  private takeKick(a:Man){
+    const kind=this.restart,d=this.sign(a),b=this.ball;
+    this.restart=undefined;this.provider=this.passFrom=undefined;
+    const range=Math.hypot(52.5-d*a.x,a.z);
+    const direct=kind==='direct'&&range<29&&Math.abs(a.z)<17;
+    let wall=0;
+    for(const q of this.men){
+      if(q===a)continue;
+      if(q.keeper&&q.home!==a.home){
+        q.x=d*(kind==='penalty'?52.2:50);q.z=0;q.dive=0;
+      }else if(!q.keeper){
+        if(kind==='penalty'){q.x=d*Math.min(32,q.x*d)}
+        else if(direct&&q.home!==a.home&&wall<4){
+          q.x=a.x+(52.5*d-a.x)*9.35/range;
+          q.z=a.z*(1-9.35/range)+.73*(wall++-1.5);
+        }else if(kind==='corner'&&q.u>.54&&q.home===a.home){
+          q.x=d*(41+this.rand()*8);q.z=this.rand()*15-7.5;
+        }else if(q.home!==a.home&&sq(q,a)<84){
+          q.z=clamp(a.z+(a.z>0?-9.2:9.2),-33,33);
+        }
+      }
+    }
+    if(kind==='penalty'||direct&&this.rand()<.67){
+      this.shoot(range,100,kind==='penalty');return;
+    }
+    if(kind==='corner'||kind==='throw'){
+      const point=kind==='corner'?{x:d*45,z:0}:{x:a.x+d*5,z:a.z*.65};
+      const r=this.closest(a.home,point,a);
+      const duration=clamp(Math.sqrt(sq(a,r))/18,.6,2.4);
+      b.y=kind==='throw'?1.85:.13;
+      b.vx=(r.x-a.x)/duration;b.vz=(r.z-a.z)/duration;
+      b.vy=4.905*duration-b.y/duration;
+      this.receiver=r;this.passFrom=a;this.free=true;this.hold=0;
+      this.landing={x:r.x,z:r.z};this.passes++;this.stats.passes[+!a.home]++;
+      this.action=kind==='throw'?'Вбрасывание':'Подача';a.kick=kind==='throw'?0:1;
+    }else this.wait=.45;
+  }
+
+  // For unattended fixtures sample the territorial phase, then resolve the
+  // actual shooter, trajectory, blocks, frame and keeper with the same physics.
+  compressedMinute(m:number,h:number,v:number){
+    this.ticks=(m-1)*60*HZ+1;
+    const p=clamp(.5+(h-v)*.006+(this.tactic(true)-this.tactic(false))*.025,.23,.77);
+    const home=this.rand()<p,i=+!home,d=home?this.direction:-this.direction;
+    const tactic=this.tactic(home);
+    const gap=home?h:v;
+    const lane=this.rand()<.36?this.exploit[i]:this.rand()*2-1;
+    const x=(20+this.rand()*29)*d,z=lane*14*d;
+    let attacker=this.owner,quality=-Infinity;
+    for(const a of this.men){
+      a.dive=0;
+      if(a.keeper){a.x=this.sign(a)*-50;a.z=clamp(z*.18,-3,3);continue}
+      const attack=a.home===home;
+      a.x=d*clamp(x*d+(attack?(a.u-.78)*56-5:6-(a.u-.22)*60)+this.rand()*10-5,-48,48);
+      a.z=clamp((a.v-.5)*47*this.sign(a)+z*.43+this.rand()*10-5,-32,32);
+      a.load+=80+this.rand()*55;
+      if(attack){
+        const score=a.u*33+attr(a,'att')*.3+this.rand()*32;
+        if(score>quality){attacker=a;quality=score}
+      }
+    }
+    attacker.x=x;attacker.z=z;this.owner=attacker;
+    const provider=this.closest(home,{x:x-10*d,z},attacker);
+    const chemistry=this.bond.get(attacker.p.id)?.get(provider.p.id)??0;
+    const marker=this.closest(!home,attacker);
+    const foul=this.rand()<.255*this.stats.strictness;
+    const penalty=foul&&x*d>36&&this.rand()<.018;
+    if(foul)this.whistle(marker,attacker,penalty);
+    const corner=this.rand()<.105;
+    if(corner)this.stats.corners[i]++;
+    const offside=!foul&&!corner&&this.rand()<.046*(1.3-attacker.traits.brain*.6-chemistry*.15);
+    if(offside)this.stats.offsides[i]++;
+    const passes=8+Math.floor(this.rand()*8);
+    this.stats.passes[i]+=passes;this.stats.completed[i]+=Math.round(passes*clamp(.61+attr(provider,'pas')*.003+chemistry*.05,.48,.96));
+    const rate=.263*Math.exp(gap*.021+tactic*.1)*(this.opts.style?.shot??1)*(1+chemistry*.09)*
+      (this.opts.neutral?1:home?1.09:.93);
+    if(penalty||!offside&&this.rand()<rate){
+      if(penalty){attacker=this.taker(home,true);attacker.x=d*41.5;attacker.z=0}
+      this.give(attacker);this.provider=penalty||foul?undefined:provider;
+      Object.assign(this.ball,{x:attacker.x,z:attacker.z,y:.13});
+      this.shoot(Math.hypot(52.5*d-attacker.x,attacker.z),sq(marker,attacker),penalty);
+      for(let t=0;this.shot&&t<85;t++)this.play();
+    }
+    this.ticks=m*60*HZ;this.regroup();return Number(home);
   }
   private rand(){
     this.random=(Math.imul(this.random,1664525)+1013904223)>>>0;
@@ -67,7 +242,7 @@ export class Field {
   }
   private sign(a:Man){return a.home?this.direction:-this.direction}
   sync(sides:FieldSide[]){
-    const old=this.men;
+    const old=this.men;this.staff=sides;
     this.men=sides.flatMap((s,i)=>{
       this.tactics[i]=s.tactic==='attack'?1:s.tactic==='defense'?-1:0;
       const form=s.form!,coords=slotXY(form),slots:(string|undefined)[]=[...FORMATIONS[form]];
@@ -76,8 +251,9 @@ export class Field {
         if(k>=0)slots[k]=undefined;
         const [u,v]=coords[k>=0?k:j];
         const prior=old.find(a=>a.p.id===p.id);
-        const a:Man=prior??{p,home:!i,keeper:false,x:0,z:0,tx:0,tz:0,vx:0,vz:0,angle:0,stride:0,speed:0,kick:0,fall:0,dive:0,u,v,cond,shift:0,run:0};
-        Object.assign(a,{u,v,cond,keeper:slot==='GK'});
+        const a:Man=prior??{p,traits:instincts(p,slot),base:cond,confidence:0,load:0,starter:!old.length,booked:false,home:!i,keeper:false,x:0,z:0,tx:0,tz:0,vx:0,vz:0,angle:0,stride:0,speed:0,kick:0,fall:0,dive:0,u,v,cond,shift:0,run:0};
+        const base=cond*familiarity(p,slot)*(1+((s.staff?.coach??70)-70)*.0011);
+        Object.assign(a,{u,v,base,cond:base,keeper:slot==='GK'});
         if(!prior){
           const leaving=old.find(b=>b.home===a.home && !s.on.some(o=>o.p.id===b.p.id)&&b.u===u&&b.v===v);
           a.x=leaving?.x??(u-.95)*54*this.sign(a);a.z=leaving?.z??(v-.5)*53;
@@ -86,6 +262,18 @@ export class Field {
         return a;
       });
     });
+    this.bond.clear();
+    const sums=[0,0],counts=[0,0];
+    for(const a of this.men){
+      const i=+!a.home,map=new Map<number,number>(),links=sides[i].staff?.links;
+      this.bond.set(a.p.id,map);
+      if(!links)continue;
+      for(const b of this.men)if(a.home===b.home&&a!==b){
+        const value=understanding(links[pair(a.p.id,b.p.id)]??0);
+        map.set(b.p.id,value);sums[i]+=value;counts[i]++;
+      }
+    }
+    this.stats.links=sums.map((v,i)=>Math.round(v*100/(counts[i]||1)));
     if(this.owner&&!this.men.includes(this.owner)&&!this.shot){
       const next=this.closest(this.owner.home,this.ball);
       if(this.pause>0)this.owner=next;
@@ -104,16 +292,23 @@ export class Field {
     return best;
   }
   private give(a:Man){
+    if(this.passFrom){
+      const passer=this.passFrom;
+      if(passer.home===a.home&&passer!==a)this.stats.completed[+!a.home]++;
+      passer.confidence=clamp(passer.confidence+(passer.home===a.home?.003:-.019)*(1-passer.traits.nerve*.65),-.09,.06);
+      this.passFrom=undefined;
+    }
+    this.flags.clear();
     this.provider=this.owner && this.owner.home===a.home && this.owner!==a?this.owner:undefined;
     this.owner=a;this.free=false;this.touch=0;this.curl=0;this.landing=undefined;this.receiver=undefined;this.hold=0;
-    this.wait=1.5+this.rand()*3.2;
+    this.wait=1.15+this.rand()*2.9+(1-a.traits.brain)*.75-this.tactic(a.home)*.26;
     this.carry=(this.rand()-.5)*12;
     this.action='Владение';
   }
   kickoff(home:boolean){
     const minute=this.ticks/(HZ*60);
     this.direction=minute<45||minute>=90&&minute<105?1:-1;
-    this.pickup=undefined;this.tail=undefined;this.reboundUntil=0;
+    this.restart=undefined;this.passFrom=undefined;this.pickup=undefined;this.tail=undefined;this.reboundUntil=0;
     for(const a of this.men){
       const d=this.sign(a);
       a.x=a.tx=(a.u-.97)*58*d;a.z=a.tz=(a.v-.5)*52*d;
@@ -127,14 +322,14 @@ export class Field {
     this.pause=0;this.wait=.9;this.action='С центра поля';this.history=[];
   }
   private decide(){
-    const a=this.owner,d=this.sign(a),tactic=this.tactics[+!a.home];
+    const a=this.owner,d=this.sign(a),tactic=this.tactic(a.home);
     const marker=this.closest(!a.home,a),pressure=sq(marker,a);
     const dist=Math.sqrt((52.5-d*a.x)**2+a.z*a.z);
     const untilBreak=(this.ticks<90*60*HZ?45:15)*60*HZ;
-    if(this.ticks%untilBreak<untilBreak-3*HZ&&!a.keeper&&dist<27&&Math.abs(a.z)<16&&this.rand()<(.062+(27-dist)*.0032+tactic*.014)){
+    if(this.ticks%untilBreak<untilBreak-3*HZ&&!a.keeper&&dist<27&&Math.abs(a.z)<16&&this.rand()<(.047+(27-dist)*.0027+tactic*.012+(a.traits.risk-.45)*.046)*(this.opts.style?.shot??1)){
       this.shoot(dist,pressure);return;
     }
-    if(!a.keeper&&pressure>21&&this.rand()<.27+tactic*.08){
+    if(!a.keeper&&pressure>21&&this.rand()<.1+a.traits.risk*.34+tactic*.08){
       this.wait=this.hold+.9;this.carry=(this.rand()-.5)*16;return;
     }
     // Price space at receipt and opponents' time to reach the passing lane.
@@ -144,8 +339,13 @@ export class Field {
       const x=q.x*d;
       if(x>last){line=last;last=x}else line=Math.max(line,x);
     }
+    this.flags.clear();
     for(const r of this.men){
-      if(r===a||r.home!==a.home||r.fall||r.keeper||r.x*d>Math.max(a.x*d,line)+.2)continue;
+      if(r===a||r.home!==a.home||r.fall||r.keeper)continue;
+      if(offsideAtPass(r.x,this.ball.x,line,d)){
+        this.flags.add(r.p.id);
+        if(this.rand()<.80+a.traits.brain*.16)continue;
+      }
       const dx=r.x-a.x,dz=r.z-a.z,l=dx*dx+dz*dz;
       if(l<15||l>2304)continue;
       let space=100,risk=0;
@@ -154,40 +354,52 @@ export class Field {
         const u=((q.x-a.x)*dx+(q.z-a.z)*dz)/l;
         if(u>.07&&u<.95)risk+=Math.max(0,4-Math.sqrt((a.x+dx*u-q.x)**2+(a.z+dz*u-q.z)**2));
       }
-      const value=dx*d*(.17+.09*tactic)-l*.009+Math.sqrt(space)*.83-risk*1.95+this.rand()*12+attr(r,'att')*.045-Math.abs(r.z)*.09;
+      const bond=this.bond.get(a.p.id)?.get(r.p.id)??0;
+      const lane=this.exploit[+!a.home]*Math.sign(r.z*d);
+      const value=dx*d*(.115+.09*tactic+a.traits.risk*.14)-l*.009+Math.sqrt(space)*.83-risk*(2.45-a.traits.risk)
+        +this.rand()*(15-a.traits.brain*8)+bond*3.1+lane*2.7+attr(r,'att')*.045-Math.abs(r.z)*.09;
       if(value>score){score=value;chosen=r}
     }
-    if(!chosen){this.wait+=.45;this.carry=-this.carry;return}
+    if(!chosen){this.flags.clear();this.wait+=.45;this.carry=-this.carry;return}
     const r=chosen,b=this.ball;
     const distance=Math.sqrt(sq(a,r)),duration=.27+distance/(15+attr(a,'pas')*.1);
-    const error=(105-attr(a,'pas'))*.0018*distance*(pressure<6?1.6:1);
-    const tx=clamp(r.x+r.vx*duration*.72,-51,51)+(this.rand()-.5)*error;
-    const tz=clamp(r.z+r.vz*duration*.72,-33,33)+(this.rand()-.5)*error;
+    const chemistry=this.bond.get(a.p.id)?.get(r.p.id)??0;
+    const weak=a.p.foot!=='B'&&((r.z-a.z)*d>0)===(a.p.foot==='L');
+    const error=(1-chemistry*.28)*(weak?1.13:1)*(this.stats.weather==='rain'?1.1:1)*(105-attr(a,'pas'))*.0018*distance*(pressure<6?1.6:1);
+    const tx=clamp(r.x+r.vx*duration*(.63+chemistry*.23),-51,51)+(this.rand()-.5)*error;
+    const tz=clamp(r.z+r.vz*duration*(.63+chemistry*.23),-33,33)+(this.rand()-.5)*error;
     const high=distance>22&&this.rand()<.6;
     this.landing={x:tx,z:tz};
     this.curl=(this.rand()-.5)*(high?.24:.09);
     const drag=high?1.014:1+duration*.057;
     b.vx=(tx-b.x)/duration*drag;b.vz=(tz-b.z)/duration*drag;b.vy=high?4.9*duration:0;
     a.angle=Math.atan2(b.vx,b.vz);a.kick=1;
-    this.receiver=r;this.free=true;this.hold=0;this.passes++;
+    this.receiver=r;this.passFrom=a;this.free=true;this.hold=0;this.passes++;this.stats.passes[+!a.home]++;
     this.action=high?'Верхом':'Пас';
   }
-  private shoot(distance:number,pressure:number){
+  private shoot(distance:number,pressure:number,penalty=false){
     const a=this.owner,d=this.sign(a),b=this.ball;
-    const ability=attr(a,'sho'),keeper=this.men.find(q=>q.home!==a.home&&q.keeper);
-    const ref=keeper&&'ref' in keeper.p.r?keeper.p.r.ref:45;
-    const xg=clamp(.54*Math.exp(-distance*.091+(ability-ref)*.017-Math.abs(a.z)*.032)*(pressure<6?.65:1),.01,.8);
-    const scatter=(3.1+distance*.32)*(114-ability)/45*(pressure<6?1.35:1);
+    const i=+!a.home;
+    this.lanes[i][a.z*d<-6?0:a.z*d>6?2:1]+=2;
+    const bonus=finishBonus(a.p,a.starter,this.minute,this.score[0]===this.score[1],distance<14?.2:.07);
+    const ability=clamp(attr(a,'sho')*Math.sqrt(bonus*(this.opts.style?.fin??1)),25,100),keeper=this.men.find(q=>q.home!==a.home&&q.keeper);
+    const ref=keeper&&'ref' in keeper.p.r?(keeper.p.r.ref*.63+keeper.p.r.pos*.22+keeper.p.r.han*.15)*keeper.cond*(this.minute>75?1.04:1):45;
+    const xg=penalty?.77:clamp(.54*Math.exp(-distance*.091+(ability-ref)*.017-Math.abs(a.z)*.032)*(pressure<6?.65:1),.01,.8);
+    const scatter=penalty?1.75:(3.1+distance*.32)*(114-ability)/45*(pressure<6?1.35:1);
     const aim=(this.rand()<.5?-1:1)*(1.2+this.rand()*1.9)+(this.rand()-.5)*scatter*2;
     const duration=Math.max(.16,distance/(15+ability*.13));
     b.vx=(52.5*d-b.x)/duration;b.vz=(aim-b.z)/duration;
     b.vy=(.18+this.rand()*(1.46+scatter*.175)-b.y)/duration+4.905*duration;
     this.curl=(this.rand()-.5)*.37;
     this.diveTarget=0;
-    this.shot={dir:d,x:a.x*d,z:a.z*d,xg,home:a.home,shooter:a.p.id,passer:this.provider?.p.id,
-      reaction:.36-ref*.0025,reach:1.22+ref*.008+this.rand()*.32};
+    this.shot={penalty,dir:d,x:a.x*d,z:a.z*d,xg,home:a.home,shooter:a.p.id,passer:this.provider?.p.id,
+      reaction:(penalty?.48:.36)-ref*.0025,reach:(penalty?.8:1.22)+ref*.008+this.rand()*.32};
     a.kick=1;a.angle=Math.atan2(b.vx,b.vz);
     this.free=true;this.hold=0;this.action='Удар';
+    // A close block can happen between two sampled replay frames.
+    if(!this.opts.background&&this.ticks%2!==0){
+      this.history.push(this.frame());if(this.history.length>72)this.history.shift();
+    }
   }
   private finish(outcome:Finish['outcome'],deflection?:string){
     const s=this.shot!;
@@ -195,7 +407,11 @@ export class Field {
     if(deflection)this.action=deflection;
     this.scoring=outcome==='goal';
     this.pause=this.scoring?3:1.45;
-    this.tail=[...this.history,this.frame()];
+    if(this.scoring){
+      this.score[+!s.home]++;
+      for(const q of this.men)q.confidence=clamp(q.confidence+(q.home===s.home?.026:-.052)*(1-q.traits.nerve*.75),-.1,.08);
+    }
+    this.tail=this.opts.background?[]:[...this.history,this.frame()];
     this.report({...s,outcome,deflection,film:this.tail});
     this.shot=undefined;
     this.curl=0;
@@ -208,9 +424,10 @@ export class Field {
     else this.receiver=this.men.find(q=>q.keeper&&q.home!==s.home)??this.closest(!s.home,this.ball);
   }
   private shape(){
+    const tactics=[this.tactic(true),this.tactic(false)];
     const b=this.ball,home=this.owner.home,press=this.closest(!home,b),cover=this.closest(!home,b,press);
     for(const a of this.men){
-      const d=this.sign(a),attack=a.home===home,tactic=this.tactics[+!a.home];
+      const d=this.sign(a),attack=a.home===home,tactic=tactics[+!a.home];
       if(this.rand()<.055){a.shift=this.rand()*10-5;a.run=this.rand()*11-4}
       if(this.free&&!this.shot&&this.hold>2.7&&a===this.closest(a.home,b)){
         a.tx=b.x;a.tz=b.z;
@@ -227,30 +444,39 @@ export class Field {
         a.tx=b.x+(this.free?b.vx*.16:-d*cushion);
         a.tz=b.z+(a===cover?(a.z>=b.z?3:-3):0);
       }else{
-        const line=(a.u-.5)*57+(attack?2:-10)+tactic*5+a.run;
+        const offBall=attack&&a.u>.54?(a.traits.burst-.5)*14+(a.traits.style==='Ложная девятка'?-5:0):0;
+        const line=(a.u-.5)*57+(attack?2:-10)+tactic*5+a.run+offBall;
         a.tx=d*clamp(line+b.x*d*.68,-47,47);
-        a.tz=(a.v-.5)*(attack?62:46)*d+b.z*.31+a.shift;
+        a.tz=(a.v-.5)*(attack?62:46)*d+b.z*.31+a.shift+(attack?this.exploit[+!a.home]:-this.cover[+!a.home])*d*4;
       }
     }
   }
   private move(){
     const team=this.men;
+    // Integrate continuously while re-evaluating acceleration and collision pairs at 10 Hz.
+    const steer=this.ticks%3===1;
     for(const a of team){
+      if(steer){
       const dx=clamp(a.tx,-51.8,51.8)-a.x,dz=clamp(a.tz,-33.5,33.5)-a.z;
       const len=Math.sqrt(dx*dx+dz*dz)||.001;
-      const top=(a===this.owner&&!this.free?1.1:4.7)+attr(a,'pac')*.041;
-      const scale=a.fall||Math.abs(a.dive)>.05?0:Math.min(1.7,top/len);
+      const carrying=a===this.owner&&!this.free;
+      const sprint=len>8||carrying||sq(a,this.ball)<144;
+      const top=(carrying?2.45:sprint?4.7:2.6)+attr(a,'pac')*.041;
+      const scale=a.fall||Math.abs(a.dive)>.05?0:Math.min(2.4,top/len);
       const ax=dx*scale-a.vx,az=dz*scale-a.vz;
-      const f=Math.min(1,dt*(6.4+attr(a,"phy")*.044)/(Math.sqrt(ax*ax+az*az)||1));
-      a.vx+=ax*f;a.vz+=az*f;a.x+=a.vx*dt;a.z+=a.vz*dt;
+      const f=Math.min(1,3*dt*(this.stats.weather==="rain"?.84:1)*(7.4+attr(a,"phy")*.044)/(Math.sqrt(ax*ax+az*az)||1));
+      a.vx+=ax*f;a.vz+=az*f;
       a.speed=Math.sqrt(a.vx*a.vx+a.vz*a.vz);
       if(a.kick<.4){
         const angle=!a.keeper&&a.speed>.6?Math.atan2(a.vx,a.vz):Math.atan2(this.ball.x-a.x,this.ball.z-a.z);
-        a.angle+=clamp(Math.atan2(Math.sin(angle-a.angle),Math.cos(angle-a.angle)),-.24,.24);
+        a.angle+=clamp(Math.atan2(Math.sin(angle-a.angle),Math.cos(angle-a.angle)),-.57,.57);
       }
-      a.stride+=dt*Math.min(a.speed*4.4,6.1+a.speed*.96);a.kick=Math.max(0,a.kick-dt*3.7);a.fall=Math.max(0,a.fall-dt);
-      if(!this.shot)a.dive*=.91;
+      }
+      a.x+=a.vx*dt;a.z+=a.vz*dt;
+      a.load+=a.speed*dt*(a.speed>6?1.24:.84);a.stride+=dt*Math.min(a.speed*5,7.6+a.speed*.98);a.kick=Math.max(0,a.kick-dt*3.7);a.fall=Math.max(0,a.fall-dt);
+      if(a.dive&&!this.shot)a.dive*=.91;
     }
+    if(!steer)return;
     for(let i=0;i<team.length;i++)for(let j=i+1;j<team.length;j++){
       const a=team[i],b=team[j],dx=a.x-b.x,dz=a.z-b.z,l=dx*dx+dz*dz;
       if(l<2.56&&l>0){
@@ -274,13 +500,14 @@ export class Field {
   }
   private integrate(){
     const b=this.ball;
-    const turn=this.curl*dt,drag=b.y>.14?.9993:.996;
+    const wet=this.stats.weather==='rain';
+    const turn=this.curl*dt,drag=b.y>.14?.9993:(wet?.9971:.996)-this.stats.wear*.0011;
     const vx=(b.vx-turn*b.vz)*drag;
     b.vz=(b.vz+turn*b.vx)*drag;b.vx=vx;
     b.x+=vx*dt;b.z+=b.vz*dt;b.y+=b.vy*dt-4.905*dt*dt;b.vy-=9.81*dt;
     if(b.y<.13){
       b.y=.13;
-      b.vy=b.vy<-.95?-b.vy*.44:0;
+      b.vy=b.vy<-.95?-b.vy*(wet?.34:.46):0;
       if(b.vy>0){b.vx*=.91;b.vz*=.91}
     }
   }
@@ -303,6 +530,11 @@ export class Field {
       if(this.hold>1.16&&!a.keeper){
         const q=this.closest(!a.home,b);
         if(!q.fall&&sq(q,b)<2.7&&this.rand()<dt*clamp(.62+(attr(q,'def')-attr(a,'dri'))*.018,.19,2)){
+          const dis='dis' in q.p.r?q.p.r.dis:65;
+          const rash=(1+(67-dis)*.012)*(q.booked?.67:1);
+          if(this.rand()<(a.x*this.sign(a)>36&&Math.abs(a.z)<20.16?.0036:.195)*rash*this.stats.strictness*(this.stats.weather==='rain'?1.13:1)){
+            this.whistle(q,a,a.x*this.sign(a)>36&&Math.abs(a.z)<20.16);return;
+          }
           const contactSpeed=Math.hypot(q.vx-a.vx,q.vz-a.vz);
           if(this.rand()<.032+contactSpeed*.012+(attr(q,'phy')-attr(a,'phy'))*.004){a.fall=1.6;this.falls++}
           q.angle=Math.atan2(b.x-q.x,b.z-q.z);q.kick=.64;this.give(q);this.steals++;this.action='Отбор';return;
@@ -330,6 +562,12 @@ export class Field {
         const onTarget=Math.abs(b.z+b.vz*lineTime)<3.54 && b.y+b.vy*lineTime-4.905*lineTime**2<2.32;
         const glove=g.z+g.dive*1.37;
         if(onTarget&&Math.abs(g.x-b.x)<.84&&Math.abs(glove-b.z)<s.reach-.43*Math.abs(g.dive)&&b.y<2.35&&b.x*s.dir<52.5){
+          if(Math.abs(g.dive)>.34&&this.rand()<.45){
+            this.finish('save');
+            if(!this.opts.background)this.placeKick(a.home,'corner',52*s.dir,Math.sign(b.z||1)*33.5);
+            else this.stats.corners[+!a.home]++;
+            return;
+          }
           if(Math.abs(g.dive)>.54&&this.rand()<.52){
             b.vx=-s.dir*(4+this.rand()*6);b.vz=Math.sign(offset)*5;b.vy=3;
             this.finish('save','Отбил');return;
@@ -357,6 +595,12 @@ export class Field {
         if(l<best&&l<(r===this.receiver?2.45:.35+attr(r,'def')*.009)){nearest=r;best=l}
       }
       if(nearest){
+        if(this.flags.has(nearest.p.id)&&this.passFrom){
+          this.stats.offsides[+!nearest.home]++;
+          this.notify(nearest.home,nearest.p.id,'offside','Вне игры · '+dispName(nearest.p));
+          this.placeKick(!nearest.home,'indirect',nearest.x,nearest.z);return;
+        }
+        if(a.home===nearest.home&&nearest.x*this.sign(a)>27)this.lanes[+!a.home][nearest.z*this.sign(a)<-6?0:nearest.z*this.sign(a)>6?2:1]++;
         this.give(nearest);
         if(this.ticks<this.reboundUntil)this.provider=undefined;
         if(a.home!==nearest.home){this.steals++;this.action='Перехват'}
@@ -364,16 +608,12 @@ export class Field {
       }
     }
     if(Math.abs(b.x)>52.5||Math.abs(b.z)>34){
-      if(Math.abs(b.z)>34){
-        this.pickup={x:clamp(b.x,-52,52),z:Math.sign(b.z)*33.5};
-        this.receiver=this.closest(!a.home,b);this.action='Аут';
-      }else if(Math.abs(b.x)>52.5){
+      if(Math.abs(b.z)>34)this.placeKick(!a.home,'throw',b.x,b.z);
+      else {
         const corner=b.x*this.sign(a)<0;
-        this.pickup={x:Math.sign(b.x)*(corner?52:47),z:Math.sign(b.z)*(corner?33.5:6)};
-        this.receiver=(!corner&&this.men.find(r=>r.home!==a.home&&r.keeper))||this.closest(!a.home,this.pickup);
-        this.action=corner?'Угловой':'От ворот';
+        this.placeKick(!a.home,corner?'corner':'goal',Math.sign(b.x)*(corner?52:47),Math.sign(b.z)*(corner?33.5:6));
       }
-      this.pause=1.6;
+
     }
   }
   step(){
@@ -404,13 +644,15 @@ export class Field {
           this.pickup=undefined;
           Object.assign(b,{x:r.x,z:r.z,y:.13,vx:0,vy:0,vz:0});
           this.give(r);this.provider=undefined;this.wait=.9;
+          if(this.restart)this.takeKick(r);
         }
       }
     }else{
       if(this.ticks%6===1)this.shape();
       this.move();this.play();
     }
-    if(this.ticks%2===0){
+    if(this.ticks%(60*HZ)===0)this.regroup();
+    if(!this.opts.background&&this.ticks%2===0){
       const frame=this.frame();
       this.history.push(frame);if(this.history.length>72)this.history.shift();
       if(this.pause>0||this.ticks<this.reboundUntil)this.tail?.push(frame);else this.tail=undefined;

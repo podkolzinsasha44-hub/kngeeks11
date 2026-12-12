@@ -1,3 +1,4 @@
+import { instincts,pair,understanding } from '../../engine/football';
 import { agency, standing } from '../../engine/legacy';
 import { signature, abilities } from '../../engine/style';
 import { dateRu } from '../../engine/medical';
@@ -217,6 +218,14 @@ function Info({ p }: { p: Player }) {
   const keys = p.pos === 'G' ? KEEP : OUT;
   return (
     <>
+      <div className="legacy-note mt-4">
+        <strong>{instincts(p,p.role).style}</strong>
+        <span>Чтение игры {Math.round(instincts(p,p.role).brain*100)} · Риск {Math.round(instincts(p,p.role).risk*100)} · Самообладание {Math.round(instincts(p,p.role).nerve*100)}</span>
+        {p.team&&L.teams[p.team]&&[...L.teams[p.team].lineup.xi,...L.teams[p.team].lineup.bench]
+          .map(id=>({id,mins:L.teams[p.team!].sharedMinutes?.[pair(p.id,id)]??0}))
+          .filter(x=>x.mins&&L.players[x.id]).sort((a,b)=>b.mins-a.mins).slice(0,3)
+          .map(x=><span key={x.id}>{L.players[x.id].ln} · {x.mins} мин вместе · сыгранность {Math.round(understanding(x.mins)*100)}%</span>)}
+      </div>
       <div className="legacy-note mt-4"><span><strong>{signature(p)}</strong> · {abilities[signature(p)]}</span>Агентство «{agency(p)}» · отношения {standing(L,p)} · поправка к запросу зарплаты {standing(L,p)*-1.5}%</div>
       <SectionTitle>Характеристики</SectionTitle>
       <Card>

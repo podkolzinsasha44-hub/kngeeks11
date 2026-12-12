@@ -52,6 +52,7 @@ export function TV({clip,H,A,rate=1,paused=false,onEnd,replay=false,pitch,onRead
   pitch?:Field;onReady?:()=>void;onFail?:()=>void;expand?:()=>void;full?:boolean;score?:string;clock?:string;onField?:()=>void;
   clip:Sequence|null;H:Team;A:Team;rate?:number;paused?:boolean;onEnd:()=>void;replay?:boolean;
 }){
+  const weather=pitch?.stats.weather??clip?.attempt?.weather, wear=pitch?.stats.wear??clip?.attempt?.wear;
   const canvas=useRef<HTMLCanvasElement>(null);
   const radar=useRef<HTMLCanvasElement>(null);
   const title=useRef<HTMLSpanElement>(null);
@@ -114,10 +115,10 @@ export function TV({clip,H,A,rate=1,paused=false,onEnd,replay=false,pitch,onRead
     };
     import('./stadium').then(({stadium})=>{
       if(disposed)return;
-      scene=stadium(el,kits(H.primary,A.primary),lite);onReady?.();frame=requestAnimationFrame(step);
+      scene=stadium(el,kits(H.primary,A.primary),lite,weather,wear);onReady?.();frame=requestAnimationFrame(step);
     }).catch(()=>{if(!disposed)fail()});
     return ()=>{disposed=true;resize.disconnect();el.removeEventListener('webglcontextlost',fail);cancelAnimationFrame(frame);scene?.dispose()};
-  },[H.primary,A.primary,lite]);
+  },[H.primary,A.primary,lite,weather,wear]);
   useEffect(()=>{if(error && clip && !paused){
     const t=setTimeout(()=>state.current.onEnd(),450/rate);return ()=>clearTimeout(t);
   }},[error,clip,paused,rate]);

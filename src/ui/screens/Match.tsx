@@ -1,3 +1,4 @@
+import { sky } from '../../engine/football';
 import { Highlights } from '../pitch/TV';
 import { Pulse } from '../components/Pulse';
 import { useEffect, useMemo, useState } from 'react';
@@ -115,8 +116,21 @@ function MatchReview({ params }: { params: Record<string, unknown> }) {
               <Stat l="Удары" a={r.shH} b={r.shA} />
               <Stat l="В створ" a={r.onH} b={r.onA} />
               <Stat l="Ожидаемые голы (xG)" a={r.xgH} b={r.xgA} digits={2} />
+              {r.facts&&<>
+                <Stat l="Передачи" a={r.facts.passes[0]} b={r.facts.passes[1]}/>
+                <Stat l="Точные передачи" a={r.facts.completed[0]} b={r.facts.completed[1]}/>
+                <Stat l="Сыгранность, %" a={r.facts.links[0]} b={r.facts.links[1]}/>
+                <Stat l="Фолы" a={r.facts.fouls[0]} b={r.facts.fouls[1]}/>
+                <Stat l="Офсайды" a={r.facts.offsides[0]} b={r.facts.offsides[1]}/>
+                <Stat l="Угловые" a={r.facts.corners[0]} b={r.facts.corners[1]}/>
+                <Stat l="Пенальти" a={r.facts.penalties[0]} b={r.facts.penalties[1]}/>
+              </>}
               <Stat l="Жёлтые карточки" a={box.players.filter((p) => p.home && p.yc).length} b={box.players.filter((p) => !p.home && p.yc).length} />
             </Card>
+            {r.facts&&<Card className="mt-2">
+              <strong>{sky[r.facts.weather]} · {r.facts.wear>.66?'Изношенный газон':r.facts.wear>.33?'Обычное поле':'Свежий газон'}</strong>
+              {r.facts.adaptations.map((text,i)=><div className="text-sm mt-2 text-muted" key={i}>{text}</div>)}
+            </Card>}
             <SectionTitle>Карта ударов</SectionTitle>
             <ShotMap shots={r.shotsMap} home={g.h} colors={[H.primary === A.primary ? '#ffffff' : H.primary, A.primary]} />
             <div className="text-[11.5px] text-muted mt-1.5">Закрашенный круг — гол. Чем больше круг, тем опаснее момент. «{H.ru}» атакует вправо.</div>

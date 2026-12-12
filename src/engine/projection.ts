@@ -10,7 +10,7 @@ import { compareTeams, sortedTeams } from './standings';
 import type { League, LeagueId, Player, Team } from './types';
 import { hash } from './util';
 
-export const sideOf = (t: Team): MatchSide => ({ tempoPlan: t.tempoPlan, id: t.id, short: t.short, lineup: t.lineup, tactic: t.tactic, coach: t.coach.rating });
+export const sideOf = (t: Team): MatchSide => ({ fans:t.fans,links:t.sharedMinutes,tempoPlan: t.tempoPlan, id: t.id, short: t.short, lineup: t.lineup, tactic: t.tactic, coach: t.coach.rating });
 
 export interface Odds { h: number; d: number; a: number; xgH: number; xgA: number }
 

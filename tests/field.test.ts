@@ -14,7 +14,7 @@ function make(seed:number){
 }
 it('plays all 162000 steps at 1x, 3x and when finishing immediately, with identical outcomes',()=>{
   function run(rate:number){
-    const live=make(5),field=live.field!;
+    const live=make(1),field=live.field!; // Includes deflected shots for the replay checks.
     while(!live.done){
       if(!rate)live.tick();
       else for(let j=0;j<rate;j++)live.step();

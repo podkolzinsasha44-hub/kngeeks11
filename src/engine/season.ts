@@ -1,3 +1,4 @@
+import { conditions,remember } from './football';
 import { careerMatch, scoutDay } from './legacy';
 // The daily loop: line-ups, matches of every competition, weekly and monthly routines.
 import { aiLineup, aiRenewals, fixForeign, foreignOnPitch, groupByTeam, updateStrategies } from './ai';
@@ -17,7 +18,7 @@ import { applyResult, sortedTeams } from './standings';
 import { line } from './stats';
 import { ensureSquads, weeklyMarket } from './transfers';
 import type { Game, League, LeagueId, OutfieldAttrs, Player, Team } from './types';
-import { addDays, clamp, dispName, dow } from './util';
+import { addDays, clamp, dispName, dow, hash } from './util';
 import { autoRenew, renewalCases, VERDICT_RU } from './renewals';
 import { staffLineup } from './bestxi';
 import { keepAge } from './progression';
@@ -78,6 +79,8 @@ function prepareUserLineup(L: League, t: Team, roster: Player[], date: string): 
 
 /** Everything the engine needs to know about a game besides the two teams. */
 const optsOf = (L: League, g: Game, detail: boolean): MatchOpts => ({
+  fieldSeed: hash([L.seed,L.season,g.id,g.h,g.a,g.day].join('/')),
+  background: !detail,manager:L.user,weather:conditions(L.seed^g.id,g.day),
   knockout: isDecider(L, g), agg: aggregateFor(L, g), neutral: g.neutral, style: styleOf(g), ...rulesOf(L, g), detail,
 });
 
@@ -95,17 +98,19 @@ export function playGame(L: League, g: Game): MatchBox {
 
 /** The user's game played live: the same engine and the same rules, one minute at a time. */
 export function startLive(L: League, g: Game): LiveMatch {
-  return createMatch(L.players, sideOf(club(L, g.h)), sideOf(club(L, g.a)), {...optsOf(L, g, true),fieldSeed:L.seed ^ g.id});
+  return createMatch(L.players, sideOf(club(L, g.h)), sideOf(club(L, g.a)), optsOf(L,g,true));
 }
 
 /** Writes a live game into the season once it is over. */
 export function applyLive(L: League, g: Game, box: MatchBox) {
   if (g.played) return;
+  useState_(L.rng);
   applyGame(L, g, box);
   lastUserBox = { game: g, box };
   L.lastUserGame = g.id;
   L.liveGame = undefined;
   checkEnds(L);
+  if(g.day===L.date){finishDay(L,L.date);return}
   const me = L.teams[L.user];
   if (me?.lineup.auto) staffLineup(L, me);
 }
@@ -132,6 +137,7 @@ function applyGame(L: League, g: Game, box: MatchBox) {
   if (r.et) g.et = true;
   if (r.pen) g.pen = r.pen;
   const H = club(L, g.h), A = club(L, g.a);
+  remember(H,box.players,true);remember(A,box.players,false);
   H.lastGame = A.lastGame = g.day;
   const league = isLeague(g.comp);
   if (league) {
@@ -275,7 +281,10 @@ export function advanceDay(L: League, opts: { live?: boolean } = {}): DayReport 
     }
     // AI coaches keep their shape between matches and reconsider it once a week.
     for (const id of playing) if (id !== L.user) aiLineup(L, club(L, id), byTeam.get(id) ?? [], club(L, id).lineup.xi.length === 11 && dow(date) !== 6);
-    for (const g of todays) {
+    // Put the user's fixture last, so watching never moves recovery or transfers
+    // ahead of kick-off. A saved unfinished fixture resumes on the same day.
+    const userFixture=(g:Game)=>Number(g.h===L.user||g.a===L.user);
+    for (const g of todays.sort((a,b)=>userFixture(a)-userFixture(b))) {
       const mine = g.h === L.user || g.a === L.user;
       if (mine && opts.live && g.day === date) {
         report.live = g;
@@ -286,9 +295,14 @@ export function advanceDay(L: League, opts: { live?: boolean } = {}): DayReport 
       report.games.push(g);
       if (mine) { report.userGame = { game: g, box }; L.liveGame = undefined; }
     }
+    if(report.live){L.rng=getState();return report}
     checkEnds(L);
   }
+  finishDay(L,date);
+  return report;
+}
 
+function finishDay(L:League,date:string){
   intlDaily(L);
   daily(L);
   dailyClub(L);
@@ -328,7 +342,6 @@ export function advanceDay(L: League, opts: { live?: boolean } = {}): DayReport 
 
   L.date = addDays(date, 1);
   L.rng = getState();
-  return report;
 }
 
 export function nextUserGame(L: League) {
