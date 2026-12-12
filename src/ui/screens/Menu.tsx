@@ -36,6 +36,8 @@ export function Menu() {
         <p>Футбольный менеджер</p>
       </div>
       <div className="launch-controls">
+        <a className="arenaLink" href="?arena=1">ARENA 27　 /　 Состав и матч 3D　↗</a>
+        <a href="?benchmark=1" className="text-center">Тест производительности</a>
         {loading && <div className="flex justify-center py-2"><Spinner /></div>}
         {last && (
           <Button variant="primary" size="lg" full onClick={() => open(last.id)} icon={<Icon name="play" size={18} />}>

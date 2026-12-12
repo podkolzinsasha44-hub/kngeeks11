@@ -5,8 +5,10 @@ import '@fontsource-variable/oswald';
 import './index.css';
 import './liquid.css';
 import './detail.css';
+import './arena/arena.css';
 import { Effects } from './ui/effects';
 import App from './App';
+import {Squad} from './arena/Squad';
 import { registerSW } from 'virtual:pwa-register';
 import { installCloudSync } from './store/cloud';
 import { installViewportFix } from './ui/viewport';
@@ -30,7 +32,22 @@ import { useGame } from './store/game';
 import { useNav } from './store/nav';
 (window as unknown as { __fgm: unknown }).__fgm = { game: useGame, nav: useNav };
 
-createRoot(document.getElementById('root')!).render(
+const root=createRoot(document.getElementById('root')!)
+const params=new URLSearchParams(location.search)
+async function preview(){
+ root.render(<div className="lab">Загрузка Football GM 27…</div>)
+ if(params.has('benchmark')){
+ const {default:Test}=await import('./arena/Benchmark')
+ root.render(<Test/>)
+ }else{
+
+ const {newCareer}=await import('./engine/world')
+ const L=newCareer(await useGame.getState().loadWorld(),{team:'SPA',seed:42,gmName:'Arena'})
+ root.render(<Squad L={L}/>)
+ }
+}
+if(params.has('benchmark')||params.has('arena'))preview().catch(()=>root.render(<div className="lab">Ошибка загрузки. <button onClick={()=>location.reload()}>Повторить</button></div>))
+else root.render(
   <StrictMode>
     <Effects><App /></Effects>
   </StrictMode>,

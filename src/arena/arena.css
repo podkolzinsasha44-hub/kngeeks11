@@ -1,0 +1,491 @@
+.arena27,
+.gameplay,
+.lab {
+  --lime: #94dcff;
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: #080f19;
+  color: #eaf1f8;
+  font:
+    500 14px Inter,
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom)
+    max(8px, env(safe-area-inset-left));
+  height: 100dvh;
+}
+.arena27 {
+  display: grid;
+  grid-template-rows: 46px minmax(0, 1fr) 56px;
+  background: radial-gradient(ellipse at 50% 12%, #36526b 0%, #142637 39%, #070f19 83%);
+  overflow: hidden;
+}
+.arena27 header,
+.arena27 footer,
+.arena27 footer > div,
+.playOptions,
+.lab nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.arena27 header,
+.arena27 footer {
+  background: #091322ed;
+  border-block: 1px solid #ffffff20;
+  overflow: auto;
+  white-space: nowrap;
+}
+.arena27 header > b {
+  font:
+    italic 700 22px 'Oswald Variable',
+    sans-serif;
+  padding-inline: 8px;
+}
+.arena27 header i,
+.arena27 h1,
+.arena27 footer b,
+.lab h2 {
+  color: var(--lime);
+}
+.arena27 header span,
+.arena27 small,
+.lab small {
+  color: #a9bacd;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.arena27 :is(button, a, select),
+.lab :is(button, a, select, input),
+.gameplay button,
+.takeControl,
+.arenaLink {
+  display: inline-grid;
+  place-content: center;
+  min-height: 44px;
+  background: #1a3046;
+  border-radius: 6px;
+  padding: 0 12px;
+  color: #ecf5ff;
+  font-size: 14px;
+  font-weight: 650;
+  transition: transform 0.12s;
+}
+.arena27 button:active,
+.gameplay button:active,
+.lab button:active {
+  transform: scale(0.96);
+}
+.arena27 .lime,
+.lab .lime,
+.takeControl,
+.arenaLink {
+  background: #94dcff;
+  color: #0c1a21;
+}
+.arena27 section {
+  display: grid;
+  grid-template-columns: 16% minmax(0, 1fr) 23%;
+  min-height: 0;
+}
+.arena27 aside,
+.arena27 article {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 8px;
+  overflow: auto;
+  padding: 8px 10px;
+  background: linear-gradient(125deg, #142637d6, #0b1420cf);
+  border-inline: 1px solid #92bbe32b;
+}
+.arena27 h1,
+.arena27 h2,
+.lab h1,
+.lab h2 {
+  font:
+    650 clamp(18px, 2.4vw, 36px) / 1.08 'Oswald Variable',
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.arena27 h1 {
+  font-size: clamp(26px, 4vw, 58px);
+}
+.turf {
+  position: relative;
+  container-type: size;
+  isolation: isolate;
+  min-height: 0;
+  background: radial-gradient(ellipse at 50% 0%, #c2ffef44, transparent 58%);
+}
+.turf:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(11% 1%, 89% 1%, 100% 100%, 0 100%);
+  background:
+    repeating-linear-gradient(#04392933 0 9%, transparent 9% 18%),
+    radial-gradient(ellipse at top, #32856c, #125440 60%, #0b342d);
+  box-shadow: inset 0 0 30px #001c23;
+}
+.turf > svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.attributes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  font-size: 12px;
+  color: #afc0d0;
+}
+.attributes b {
+  float: right;
+  color: white;
+}
+.attributes i {
+  display: block;
+  height: 3px;
+  margin-top: 3px;
+  background: var(--lime);
+}
+.arena27 footer > div {
+  overflow: auto;
+  flex: 1;
+}
+.arena27 footer > div button {
+  display: block;
+  text-align: left;
+  min-width: 94px;
+  font-size: 12px;
+  border-left: 2px solid #b89a5a;
+}
+.gameplay canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.playHUD,
+.playOptions,
+.gameplay strong,
+.gameplay .joystick,
+.gameplay .padKeys {
+  position: absolute;
+  z-index: 2;
+  top: max(8px, env(safe-area-inset-top));
+}
+.playHUD {
+  background: #071526ed;
+  border-left: 4px solid #94dcff;
+  padding: 10px;
+  font-weight: bold;
+  max-width: 48%;
+}
+.playOptions,
+.gameplay .padKeys {
+  right: max(12px, env(safe-area-inset-right));
+}
+.gameplay strong {
+  top: 48%;
+  left: 50%;
+  translate: -50% -50%;
+  background: #081524de;
+  padding: 15px;
+}
+.gameplay .joystick,
+.gameplay .padKeys {
+  top: auto;
+  bottom: max(15px, env(safe-area-inset-bottom));
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.gameplay .joystick {
+  left: max(20px, env(safe-area-inset-left));
+  height: 112px;
+  width: 112px;
+  border-radius: 50%;
+  background: #08152470;
+  border: 1px solid #fff9;
+}
+.joystick span {
+  background: #fffd;
+  width: 43px;
+  height: 43px;
+  border-radius: 50%;
+}
+.padKeys {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(2, 1fr);
+}
+.gameplay .padKeys button {
+  background: #0b1c2acf;
+  border: 1px solid #fffa;
+  border-radius: 50%;
+  width: 62px;
+  height: 62px;
+  touch-action: none;
+}
+.gameplay .padKeys button:nth-child(2) {
+  background: #94dcffdb;
+  color: #061827;
+}
+.lab {
+  overflow: auto;
+  padding: 18px max(20px, env(safe-area-inset-right)) 32px max(20px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at top right, #184257, #080f19 70%);
+}
+.lab nav {
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.lab h1 {
+  font-size: 32px;
+}
+.lab p {
+  margin-block: 12px;
+  color: #c5d8e9;
+}
+.lab textarea {
+  width: 100%;
+  height: 170px;
+  font: 12px monospace;
+}
+.lab canvas {
+  width: 100%;
+  height: 100%;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.lab .running {
+  position: fixed;
+  top: 8px;
+  right: max(10px, env(safe-area-inset-right));
+  z-index: 2;
+  padding: 8px;
+  background: #081526;
+}
+@media (max-width: 740px) {
+  .arena27 section {
+    grid-template-columns: minmax(0, 1fr) 28%;
+  }
+  .arena27 aside,
+  .arena27 header span {
+    display: none;
+  }
+  .arena27 header :is(button, a, select) {
+    padding-inline: 7px;
+  }
+  .arena27 article {
+    gap: 5px;
+  }
+  .arena27 header > b {
+    font-size: 17px;
+  }
+}
+@media (max-height: 360px) {
+  .arena27 {
+    grid-template-rows: 44px minmax(0, 1fr) 46px;
+  }
+  .arena27 article,
+  .arena27 aside {
+    gap: 4px;
+    padding-block: 2px;
+  }
+  .arena27 aside svg {
+    height: 36px;
+  }
+  .attributes {
+    gap: 4px 8px;
+  }
+}
+@media (orientation: portrait) {
+  .arena27:after,
+  .gameplay:after {
+    content: '↻ Поверните телефон горизонтально';
+    position: fixed;
+    inset: 45% 0 auto;
+    background: #0a1d30ed;
+    text-align: center;
+    padding: 20px;
+    z-index: 10;
+    pointer-events: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arena27 *,
+  .gameplay * {
+    transition: none !important;
+  }
+}
+.arena27 {
+  background:
+    radial-gradient(80% 130% at 0% 15%, color-mix(in srgb, var(--club) 31%, transparent), transparent 65%),
+    radial-gradient(65% 90% at 100% 20%, #485bba85, transparent), linear-gradient(148deg, #193c63, #080f22 65%, #102752);
+  font-family: var(--font-sans);
+}
+.arena27 header,
+.arena27 footer {
+  border: 1px solid #d5e6ff30;
+  box-shadow: var(--edge), var(--depth);
+  background: var(--film);
+  border-radius: 26px;
+  padding-inline: 4px;
+}
+.arena27 section {
+  padding-block: 4px;
+  gap: 4px;
+}
+.arena27 aside,
+.arena27 article {
+  border: 1px solid #d5e6ff29;
+  border-radius: 22px;
+  box-shadow: var(--edge), var(--depth);
+  background: var(--film);
+  gap: 6px;
+}
+.arena27 aside {
+  align-items: center;
+  text-align: center;
+}
+.arena27 aside small,
+.arena27 article small {
+  color: #d5e3fc;
+  letter-spacing: 0;
+}
+.arena27 .portrait27 {
+  align-self: center;
+  box-shadow:
+    0 0 0 2px #c5eeff88,
+    0 6px 18px #01112470;
+}
+.arena27 h2 {
+  font: 720 clamp(16px, 2.1vw, 28px) / 1.07 var(--font-sans);
+  letter-spacing: -0.03em;
+}
+.arena27 :is(header, article, footer) :is(button, a, select),
+.lab :is(button, select, a, input),
+.gameplay button,
+.playHUD,
+.gameplay strong {
+  background: var(--lens);
+  box-shadow: var(--edge), var(--depth);
+  border-radius: 24px;
+  color: #f6fbff;
+}
+.arena27 select option,
+.lab select option {
+  background: #102149;
+}
+.arena27 :is(header, article) .lime,
+.lab button.lime,
+.gameplay .padKeys button:nth-child(2),
+.takeControl,
+.arenaLink {
+  background: var(--aqua);
+  color: var(--deep);
+  border-radius: 24px;
+  box-shadow:
+    inset 0 2px 1px #fffa,
+    inset 0 -3px 6px #406ddd36,
+    0 6px 23px -8px #549cff9e;
+}
+.gameplay button,
+.playHUD,
+.gameplay strong {
+  background: var(--lens), #081533bd;
+  border: 1px solid #cfe6ff38;
+}
+.arena27 footer > div button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: max-content;
+  border: 1px solid #d5e6ff2b;
+  padding: 3px 12px 3px 4px;
+  line-height: 1.15;
+}
+.arena27 footer > div button[aria-pressed='true'] {
+  background: var(--aqua);
+  color: var(--deep);
+}
+.arena27 footer > div button[aria-pressed='true'] b {
+  color: #074271;
+}
+.arena27 .pitchSlot {
+  position: absolute;
+  padding: 0;
+  background: transparent;
+  translate: -50% -50%;
+  width: clamp(44px, min(16cqw, calc(93cqh / var(--rows))), 100px);
+  height: clamp(44px, calc(96cqh / var(--rows)), 124px);
+  filter: drop-shadow(0 3px 4px #0009);
+  container-type: size;
+}
+.pitchSlot > .shield {
+  position: absolute;
+  inset: 0;
+}
+.pitchSlot .shield .shield {
+  position: absolute;
+  inset: 2px;
+  overflow: hidden;
+}
+.pitchSlot b,
+.pitchSlot span,
+.pitchSlot em {
+  position: absolute;
+  left: 6%;
+  top: 9%;
+  font:
+    650 34cqh/1 'Oswald Variable',
+    sans-serif;
+}
+.pitchSlot span {
+  top: 45%;
+  font-size: clamp(9px, 17cqh, 16px);
+}
+.pitchSlot em {
+  left: 0;
+  top: 65%;
+  font:
+    650 clamp(9px, 16cqh, 16px) / 1.05 'Oswald Variable',
+    sans-serif;
+  width: 100%;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pitchSlot[aria-pressed='true'] {
+  filter: drop-shadow(0 0 2px white) drop-shadow(0 0 7px #65eaff);
+  z-index: 4;
+}
+.pitchSlot[aria-pressed='true'] > .shield {
+  background: #b4faff;
+}
+.turf {
+  background:
+    radial-gradient(ellipse at 50% 0%, #c2ffef44, transparent 58%), linear-gradient(140deg, #8ecdff11, transparent);
+  border-radius: 22px;
+}
+@media (max-height: 374px) {
+  .arena27 .portrait27 {
+    display: none;
+  }
+  .arena27 article,
+  .arena27 aside {
+    gap: 4px;
+  }
+  .arena27 header :is(button, a, select) {
+    padding-inline: 7px;
+  }
+}

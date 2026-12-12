@@ -14,14 +14,14 @@ class DB extends Dexie {
   saves!: Table<SaveMeta, string>;
   blobs!: Table<{ id: string; data: League }, string>;
   constructor() {
-    super('football-gm');
+    super('football-gm-arena-v1');
     this.version(1).stores({ saves: 'id, updated', blobs: 'id' });
   }
 }
 
 export const db = new DB();
 
-const LAST = 'football-gm:last-save';
+const LAST = 'football-gm-arena:last-save';
 
 export function lastSaveId(): string | null {
   try {
@@ -94,8 +94,9 @@ function download(blob: Blob, name: string) {
 }
 
 export async function importFile(file: File): Promise<League> {
+  if(file.size>64*1024*1024)throw Error('Файл больше 64 МБ')
   const text = await file.text();
   const L = JSON.parse(text) as League;
-  if (!L.teams || !L.players || !L.user || !L.comps) throw new Error('Неверный файл сохранения');
+  if (!L?.teams?.[L.user]?.lineup || !L.players || !L.user || !L.comps || !Array.isArray(L.games) || !L.rng || !Number.isInteger(L.v) || L.v>3) throw new Error('Неверный файл сохранения');
   return L;
 }

@@ -239,6 +239,22 @@ export function MiniCard({ p, L, onClick, width = 104 }: { p: Player; L: League;
  * A player on the team sheet as a small FIFA card of his edition: rating, position, photo, surname,
  * fitness. `rating` and `role` show how he rates in the slot he stands in.
  */
+export function ArenaFace({p,L,team,role}:{p:Player;L:League;team:Team;role:Role}){
+  const [err,setErr]=useState(false)
+  const tier=cardOf(L,p),look=LOOK[tier]
+  const fade='radial-gradient(ellipse 52% 62% at 50% 43%, #000 55%, transparent 100%)'
+  return <div className={'shield still fr-'+tier}>
+    <div className={'shield still fc-'+tier} style={{color:look.ink}}>
+      <Decor tier={tier}/>
+      <Photo p={p} team={team} size="header" err={err} onError={()=>setErr(true)} fade={fade}
+        style={{right:'2%',width:'60%',top:'5%',height:'70%'}}/>
+      <b style={{color:look.num}}>{p.ovr}</b>
+      <span>{ROLE_RU[role]}</span>
+      <em>{p.inj?'✚ ':p.susp?'! ':''}{surname(p)}</em>
+    </div>
+  </div>
+}
+
 export function PitchCard({ p, L, team, width, rating, role, selected, unavailable, warn, pinned, onClick }: {
   p: Player; L?: League; team: Team | null; width: number; rating?: number; role?: Role; selected?: boolean; unavailable?: boolean; warn?: boolean; pinned?: boolean; onClick?: () => void;
 }) {

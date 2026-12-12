@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -6,11 +7,12 @@ import { VitePWA } from 'vite-plugin-pwa';
 // `base: './'` lets the same build run from any folder (GitHub Pages, Firebase, a local server).
 export default defineConfig({
   base: './',
+  define:{__BUILD__:JSON.stringify(process.env.BUILD_ID||execSync('git rev-parse --short HEAD').toString().trim())},
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['icons/*.png', 'icons/*.svg'],
       manifest: {
         name: 'Football GM — футбольный менеджер',
@@ -32,7 +34,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,jpg,webp,svg,woff2,json}'],
+        globPatterns: ['**/*.{js,css,html,png,jpg,webp,svg,woff2,json,wasm}'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         // Player photos: once seen, they stay available offline.
         runtimeCaching: [
