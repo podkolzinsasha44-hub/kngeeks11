@@ -95,7 +95,7 @@ export function playGame(L: League, g: Game): MatchBox {
 
 /** The user's game played live: the same engine and the same rules, one minute at a time. */
 export function startLive(L: League, g: Game): LiveMatch {
-  return createMatch(L.players, sideOf(club(L, g.h)), sideOf(club(L, g.a)), optsOf(L, g, true));
+  return createMatch(L.players, sideOf(club(L, g.h)), sideOf(club(L, g.a)), {...optsOf(L, g, true),fieldSeed:L.seed ^ g.id});
 }
 
 /** Writes a live game into the season once it is over. */

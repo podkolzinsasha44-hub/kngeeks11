@@ -1,3 +1,4 @@
+import type { Field, Frame } from '../../engine/field';
 import { useEffect, useRef, useState } from 'react';
 import { sample, sequence, type Sequence } from '../../engine/broadcast';
 import type { Attempt } from '../../engine/match';
@@ -15,10 +16,27 @@ function kits(h:string,a:string){
   return [home,away];
 }
 
-export function TV({clip,H,A,rate=1,paused=false,onEnd,replay=false}:{
+function drawRadar(el:HTMLCanvasElement,frame:Frame,colors:string[]){
+  const ctx=el.getContext('2d');
+  if(!ctx)return;
+  ctx.clearRect(0,0,210,136);
+  ctx.strokeStyle='#ffffff75';ctx.lineWidth=1.5;
+  ctx.strokeRect(1,1,208,134);ctx.strokeRect(0,28,33,80);ctx.strokeRect(177,28,33,80);
+  ctx.beginPath();ctx.moveTo(105,0);ctx.lineTo(105,136);ctx.stroke();
+  ctx.beginPath();ctx.arc(105,68,18,0,Math.PI*2);ctx.stroke();
+  for(const a of frame.team){
+    ctx.fillStyle=colors[a.home?0:1];ctx.strokeStyle='#fffd';
+    ctx.beginPath();ctx.arc(105+a.x*2,68+a.z*2,3.8,0,Math.PI*2);ctx.fill();ctx.stroke();
+  }
+  ctx.fillStyle='#ffed60';ctx.fillRect(101+frame.ball.x*2,64+frame.ball.z*2,8,8);
+}
+
+export function TV({clip,H,A,rate=1,paused=false,onEnd,replay=false,pitch,onReady,onFail,expand,full,score}:{
+  pitch?:Field;onReady?:()=>void;onFail?:()=>void;expand?:()=>void;full?:boolean;score?:string;
   clip:Sequence|null;H:Team;A:Team;rate?:number;paused?:boolean;onEnd:()=>void;replay?:boolean;
 }){
   const canvas=useRef<HTMLCanvasElement>(null);
+  const radar=useRef<HTMLCanvasElement>(null);
   const title=useRef<HTMLSpanElement>(null);
   const [wide,setWide]=useState(false);
   const [error,setError]=useState(false);
@@ -30,8 +48,8 @@ export function TV({clip,H,A,rate=1,paused=false,onEnd,replay=false}:{
     const el=canvas.current!;
     let disposed=false,frame=0,scene:ReturnType<typeof import('./stadium').stadium>|undefined;
     let active:Sequence|null=null,time=0,last=0,ended=false,dirty=true;
-    let lastWide=false;
-    const fail=()=>{cancelAnimationFrame(frame);setError(true)};
+    let lastWide=false,previousMap=-Infinity,slow=0;
+    const fail=()=>{cancelAnimationFrame(frame);setError(true);onFail?.()};
     const resize=new ResizeObserver(()=>{dirty=true});
     resize.observe(el);
     el.addEventListener('webglcontextlost',fail);
@@ -39,11 +57,33 @@ export function TV({clip,H,A,rate=1,paused=false,onEnd,replay=false}:{
       if(disposed||!scene)return;
       const s=state.current,c=s.clip;
       frame=requestAnimationFrame(step);
-      if(!c||document.hidden){last=0;return}
+      if((!c&&!pitch)||document.hidden){last=0;return}
       if(active!==c){active=c;time=0;last=0;ended=false;dirty=true}
       if(s.wide!==lastWide){lastWide=s.wide;dirty=true}
       if((s.paused||ended)&&!dirty){last=0;return}
       if(last && ms-last<(lite?40:30) && !dirty)return;
+      // Reduce fill rate only after sustained missed frames, ignoring pauses.
+      if(last&&!s.paused&&!dirty&&ms-last<250){
+        slow=ms-last>56?slow+1:Math.max(0,slow-1);
+        if(slow>=28){scene.reduceResolution();slow=0}
+      }
+      const film=c?.attempt?.film;
+      if(pitch||film){
+        const length=film?film.length-1:0;
+        if(last&&!s.paused&&film)time=Math.min(length,time+Math.min(120,ms-last)*.015);
+        last=ms;dirty=false;
+        const pose=pitch?pitch.frame():film![Math.floor(time)];
+        try{scene.renderFrame(pose,s.wide)}catch{fail();return}
+        if(radar.current&&ms-previousMap>90){
+          previousMap=ms;drawRadar(radar.current,pose,colors);
+        }
+        const player=pose.team.find(a=>a.p.id===pose.focus);
+        const titleText=pose.label+(player?'  ·  '+dispName(player.p):'');
+        if(title.current&&title.current.textContent!==titleText)title.current.textContent=titleText;
+        if(film&&!ended&&time>=length){ended=true;s.onEnd()}
+        return;
+      }
+      if(!c)return;
       if(last&&!s.paused)time=Math.min(c.length,time+Math.min(120,ms-last)*s.rate/1000);
       last=ms;dirty=false;
       try{scene.draw(c,time,s.wide)}catch{fail();return}
@@ -56,7 +96,7 @@ export function TV({clip,H,A,rate=1,paused=false,onEnd,replay=false}:{
     };
     import('./stadium').then(({stadium})=>{
       if(disposed)return;
-      scene=stadium(el,kits(H.primary,A.primary),lite);frame=requestAnimationFrame(step);
+      scene=stadium(el,kits(H.primary,A.primary),lite);onReady?.();frame=requestAnimationFrame(step);
     }).catch(()=>{if(!disposed)fail()});
     return ()=>{disposed=true;resize.disconnect();el.removeEventListener('webglcontextlost',fail);cancelAnimationFrame(frame);scene?.dispose()};
   },[H.primary,A.primary,lite]);
@@ -66,11 +106,13 @@ export function TV({clip,H,A,rate=1,paused=false,onEnd,replay=false}:{
 
   return <div className="tv">
     <canvas ref={canvas} aria-label="Поле и игроки в 3D"/>
-    <div className="tv-top"><span><i style={{background:colors[0]}}/>{H.short} · {A.short}<i style={{background:colors[1]}}/></span>
+    {full&&!wide&&<canvas className="radar" ref={radar} width={210} height={136} aria-label="Расположение команд"/>}
+    <div className="tv-top">{full?<strong>{score}</strong>:<span><i style={{background:colors[0]}}/>{H.short} · {A.short}<i style={{background:colors[1]}}/></span>}
+      {expand&&<button onClick={expand}>{full?"Свернуть":"На весь экран"}</button>}
       <button onClick={()=>setWide(!wide)} aria-pressed={wide}>{wide?'Общий план':'ТВ-камера'}</button>
     </div>
     {error?<div className="tv-error">3D недоступно · матч идёт в ленте</div>:<>
-      <div className="tv-info"><b>{replay?'ПОВТОР':paused?'ПАУЗА':'3D'} · {clip?.minute??1}′</b><span ref={title}>Выход на поле</span></div>
+      <div className="tv-info"><b>{replay?'ПОВТОР':paused?'ПАУЗА':'3D'}{clip?' · '+clip.minute+'′':''}</b><span ref={title}>Выход на поле</span></div>
     </>}
   </div>;
 }

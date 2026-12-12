@@ -20,9 +20,8 @@ export default defineConfig({
         start_url: './',
         scope: './',
         display: 'standalone',
-        // As in NHL GM: a home-screen app locked to portrait. With `any` iOS lays the app out in a window
-        // shorter than the screen by the status bar, leaving a dead band under the tab bar.
-        orientation: 'portrait',
+        // Keep the landscape broadcast available in an installed app.
+        orientation: 'any',
         background_color: '#05070d',
         theme_color: '#05070d',
         icons: [

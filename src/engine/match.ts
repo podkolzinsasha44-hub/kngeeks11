@@ -1,3 +1,5 @@
+import { Field, HZ } from './field';
+import type { Frame } from './field';
 import { finishBonus, intensity } from './style';
 // Match engine: a game is played minute by minute by the eleven players named in each line-up.
 // Chances, finishing, cards, injuries and substitutions all depend on the players on the pitch.
@@ -59,6 +61,7 @@ export interface MatchOpts {
   cards?: { y: number; r: number };
   /** Injury rate multiplier (the "injuries and cards" setting, same for both teams). */
   inj?: number;
+  fieldSeed?: number;
   detail?: boolean;
   subs?: number;
 }
@@ -96,6 +99,7 @@ interface Side {
 // Render data is transient. It never advances the career RNG or changes a match.
 export type FieldSide = Pick<LiveSide,'tactic'> & {form?:Lineup['form']; on: Pick<OnPitch,'p'|'slot'|'cond'>[]};
 export interface Attempt {
+  film?: Frame[];
   minute: number;
   home: boolean;
   shooter: number;
@@ -431,10 +435,13 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
     const hPush = diff < 0 ? 1 + 0.13 * late : diff > 0 ? 1 - 0.07 * late : 1;
     const aPush = diff > 0 ? 1 + 0.13 * late : diff < 0 ? 1 - 0.07 * late : 1;
     const tempo = extra ? 0.85 : 1;
-    const share = H.str.mid / (H.str.mid + A.str.mid);
-    possH += clamp(0.5 + (share - 0.5) * 2.2 + (diff < 0 ? 0.03 : diff > 0 ? -0.03 : 0), 0.25, 0.75); possN++;
-    if (next() < 0.5) { attack(H, A, minute, hPush * tempo); attack(A, H, minute, aPush * tempo); }
-    else { attack(A, H, minute, aPush * tempo); attack(H, A, minute, hPush * tempo); }
+    if (!field) {
+      const share = H.str.mid / (H.str.mid + A.str.mid);
+      possH += clamp(0.5 + (share - 0.5) * 2.2 + (diff < 0 ? 0.03 : diff > 0 ? -0.03 : 0), 0.25, 0.75); possN++;
+      if (next() < 0.5) { attack(H, A, minute, hPush * tempo); attack(A, H, minute, aPush * tempo); }
+      else { attack(A, H, minute, aPush * tempo); attack(H, A, minute, hPush * tempo); }
+    }
+    if(field?.inFlight)return;
     const heat = (Math.abs(diff) <= 1 ? 1.05 : 0.85) * (minute > 75 ? 1.25 : minute < 20 ? 0.7 : 1);
     let dirty = false;
     if (discipline(H, minute, heat * (o.neutral ? 1 : 0.94))) dirty = true;
@@ -509,7 +516,29 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
 
   // The match is played one minute per tick: 1..90, extra time 91..120 in a knock-out game when level, then penalties.
   let m = 1;
-  const tick = () => {
+  const field = o.fieldSeed===undefined ? undefined : new Field(o.fieldSeed,[snapshot(H),snapshot(A)],s=>{
+    const att=s.home?H:A,dfn=s.home?A:H;
+    const shooter=att.on.find(r=>r.p.id===s.shooter)!;
+    const keeper=dfn.on.find(r=>r.slot==='GK');
+    const scorer=shooter.st;
+    att.shots++;scorer.sh++;att.xg+=s.xg;
+    momentum[Math.min(17,Math.floor((m-1)/5))]+=(s.home?1:-1)*s.xg;
+    shotsMap.push({team:att.in.id,x:s.x/105+.5,y:s.z/68+.5,goal:s.outcome==='goal',xg:s.xg});
+    recordShot(att,m,s.shooter,false);
+    const attempt=attempts[attempts.length-1];
+    attempt.outcome=s.outcome;attempt.film=s.film;
+    if(s.outcome!=='miss')att.onT++;
+    if(s.outcome==='goal'){
+      const assist=att.on.find(r=>r.p.id===s.passer);
+      if(assist){assist.st.a++;attempt.passer=s.passer}
+      scorer.g++;att.goals++;if(keeper)keeper.st.ga++;
+      ev({m,type:'goal',team:att.in.id,players:assist?[s.shooter,assist.p.id]:[s.shooter],score:[H.goals,A.goals],text:'Гол! '+nm(shooter.p)+(assist?' · пас '+nm(assist.p):'')});
+    }else if(s.outcome==='save'&&keeper){
+      keeper.st.sv++;
+      ev({m,type:'save',team:dfn.in.id,players:[keeper.p.id,s.shooter],text:nm(keeper.p)+' отражает удар'});
+    }else ev({m,type:'chance',team:att.in.id,players:[s.shooter],text:nm(shooter.p)+' бьёт мимо'});
+  });
+  const minuteEnd = () => {
     if (box) return;
     if (m <= 90) {
       minuteTick(m, false);
@@ -531,12 +560,27 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
     m++;
   };
 
+  const sync=()=>field?.sync([snapshot(H),snapshot(A)]);
+  const step=()=>{
+    if(!field||box)return;
+    field.step();
+    possH+=Number(field.owner.home);possN++;
+    if(field.ticks%(60*HZ)===0){
+      minuteEnd();sync();
+      if(!box&&(m===46||m===91||m===106))field.kickoff(m===91);
+    }
+  };
+  const tick=()=>{
+    if(!field){minuteEnd();return}
+    const minute=m;
+    while(!box&&m===minute)step();
+  };
   const sideOfMatch = (home: boolean) => (home ? H : A);
   return {
     get minute() { return box ? (et ? 120 : 90) : m - 1; },
     get done() { return !!box; },
     get box() { return box; },
-    events, attempts,
+    events, attempts, field, step,
     score: () => [H.goals, A.goals],
     tick,
     setTactic: (home: boolean, t: Tactic) => {
@@ -544,14 +588,14 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
       if (box || s.in.tactic === t) return;
       s.in = { ...s.in, tactic: t };
       ev({ m: Math.max(1, m - 1), type: 'tactic', team: s.in.id, text: `${s.in.short}: ${t === 'attack' ? 'все вперёд — атака' : t === 'defense' ? 'отходим в оборону' : 'играем в баланс'}` });
-      refresh(s, m - 1);
+      refresh(s, m - 1);sync();
     },
     sub: (home: boolean, outId: number, inId: number) => {
       const s = sideOfMatch(home);
       const out = s.on.find((x) => x.p.id === outId), b = s.bench.find((x) => x.id === inId);
-      if (box || !out || !b) return false;
+      if (box || field?.inFlight || !out || !b) return false;
       const ok = substitute(s, out, Math.max(1, m - 1), true, b);
-      if (ok) refresh(s, m - 1);
+      if (ok) { refresh(s, m - 1);sync(); }
       return ok;
     },
     view: (home: boolean) => {
@@ -576,6 +620,8 @@ export interface LiveSide {
 
 /** A match in progress that can be played minute by minute and changed from the touchline. */
 export interface LiveMatch {
+  readonly field?:Field;
+  step():void;
   readonly minute: number;
   readonly done: boolean;
   readonly box: MatchBox | null;

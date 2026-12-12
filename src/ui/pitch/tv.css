@@ -21,3 +21,14 @@
 .tv-stage .scroll {flex:1 1 66px;max-height:24%;min-height:44px;padding-inline:5px}
 @media(min-width:700px){.tv-stage .tv {max-height:50dvh}}
 @media(max-height:700px){.match-room:has(.tv-stage) .scoreboard img {max-height:32px}.tv-stage .scroll {max-height:19%}.match-room:has(.tv-stage) .pulse-strip{display:none}}
+.match-room.expanded>header,.match-room.expanded .tv-stage>.scroll {display:none}
+.match-room.expanded .tv-stage {padding:env(safe-area-inset-top) 0 0}
+.match-room.expanded .tv-stage .tv {max-height:none;margin:0;border-radius:0}
+.tv-top strong {background:#081528dc;padding:7px;border-radius:8px;font-size:12px;font-variant-numeric:tabular-nums;white-space:pre}
+@media (orientation:landscape) and (max-height:600px){
+  .match-room.expanded>div:last-child {display:flex;gap:12px;align-items:center;padding:2px max(16px,env(safe-area-inset-left)) max(2px,env(safe-area-inset-bottom))}
+  .match-room.expanded>div:last-child>div {flex:1;margin:0}
+  .match-room.expanded .tv-top {inset-inline:max(16px,env(safe-area-inset-left))}
+}
+.tv canvas.radar {position:absolute;inset:auto max(14px,env(safe-area-inset-right)) 12px auto;width:clamp(92px,14vw,142px);height:auto;z-index:2;pointer-events:none;background:#071e1cab;opacity:.87}
+@media (orientation:portrait){.tv canvas.radar {bottom:54px}.tv-top button{font-size:11px;padding-inline:7px}.tv-top strong{font-size:11px}}
