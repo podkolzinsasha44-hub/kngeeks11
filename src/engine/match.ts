@@ -118,6 +118,17 @@ export interface Attempt {
   sides: [FieldSide,FieldSide];
 }
 
+export interface MatchCheckpoint {
+  version: 1;
+  seed: number;
+  minuteTicks: number;
+  H: Side; A: Side;
+  m: number; et: boolean; possH:number; possN:number;
+  stream: ReturnType<typeof seedState>;
+  field: ReturnType<Field['snapshot']>;
+  events:GameEvent[]; attempts:Attempt[];
+  shotsMap:GameResult['shotsMap']; injuries:GameResult['injuries']; momentum:number[];
+}
 export interface MatchBox {
   attempts: Attempt[];
   result: GameResult;
@@ -613,6 +624,31 @@ export function createMatch(players: P, home: MatchSide, away: MatchSide, o: Mat
     get done() { return !!box; },
     get box() { return box; },
     events, attempts, field, step,
+    checkpoint(){
+      if(!field||box||o.fieldSeed===undefined) throw Error('Нет активного матча');
+      return structuredClone({version:1 as const,seed:o.fieldSeed,minuteTicks:field.minuteTicks,
+        H,A,m,et,possH,possN,stream,field:field.snapshot(),events,shotsMap,injuries,momentum,
+        attempts:attempts.map(({film,...a})=>a)});
+    },
+    restore(data){
+      if(!field||field.ticks||data.version!==1||data.seed!==o.fieldSeed||
+        data.minuteTicks!==field.minuteTicks||data.H.in.id!==H.in.id||data.A.in.id!==A.in.id||
+        data.m!==Math.floor(data.field.ticks/field.minuteTicks)+1) throw Error('Несовместимая контрольная точка');
+      const cp=structuredClone(data);
+      for(const side of [cp.H,cp.A]){
+        for(const row of [...side.stats,...side.on]){
+          if(!players[row.p.id])throw Error('Игрок отсутствует в карьере');
+          row.p=players[row.p.id];
+        }
+        side.bench=side.bench.map(p=>players[p.id]);
+      }
+      Object.assign(H,cp.H);Object.assign(A,cp.A);
+      m=cp.m;et=cp.et;possH=cp.possH;possN=cp.possN;
+      Object.assign(stream,cp.stream);
+      events.splice(0,events.length,...cp.events);attempts.push(...cp.attempts);
+      shotsMap.push(...cp.shotsMap);injuries.push(...cp.injuries);Object.assign(momentum,cp.momentum);
+      field.restore(cp.field,players);
+    },
     score: () => [H.goals, A.goals],
     tick,
     setTactic: (home: boolean, t: Tactic) => {
@@ -652,6 +688,8 @@ export interface LiveSide {
 
 /** A match in progress that can be played minute by minute and changed from the touchline. */
 export interface LiveMatch {
+  checkpoint?():MatchCheckpoint;
+  restore?(data:MatchCheckpoint):void;
   readonly field?:Field;
   step():void;
   readonly minute: number;

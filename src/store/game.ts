@@ -5,7 +5,7 @@ import { upgradeSave, newCareer } from '../engine/world';
 import { advanceDay, lastUserBox } from '../engine/season';
 import { addExtras } from '../engine/extras';
 import { setNations } from '../engine/intl';
-import { saveLeague, loadLeague, requestPersistence } from '../persistence/db';
+import { db, saveLeague, loadLeague, requestPersistence } from '../persistence/db';
 import { useNav } from './nav';
 import { afterSave, pullIfNewer, pushNow } from './cloud';
 
@@ -42,7 +42,7 @@ interface GameState {
   open: (id: string) => Promise<boolean>;
   /** `keepCloud`: the career came from its room, so it is not an unsynced change of this device. */
   setLeague: (L: League, id?: string, opts?: { keepCloud?: boolean }) => void;
-  simulate: (mode: SimMode, target?: string, opts?: { watch?: boolean }) => Promise<void>;
+  simulate: (mode: SimMode, target?: string, opts?: { watch?: boolean; manual?:boolean }) => Promise<void>;
   stopSim: () => void;
   act: <T>(fn: (L: League) => T) => T;
   save: () => Promise<void>;
@@ -119,7 +119,11 @@ export const useGame = create<GameState>((set, get) => ({
     applyTheme(L);
     useNav.getState().reset();
     set({ L, saveId: id, loading: false, ver: get().ver + 1 });
-    pullIfNewer();
+    if(L.liveGame!=null&&L.games.some(g=>g.id===L.liveGame&&!g.played)){
+      const saved=await db.matches.get(id);
+      if(get().L===L)useNav.getState().openModal('match',{interactive:true,id:L.liveGame,restored:true,
+        checkpoint:saved?.fixture===L.liveGame?saved.state:undefined});
+    }else pullIfNewer();
     return true;
   },
   setLeague: (L, id, opts) => {
@@ -136,6 +140,10 @@ export const useGame = create<GameState>((set, get) => ({
   simulate: async (mode, target, opts) => {
     const L = get().L;
     if (!L || get().sim?.running) return;
+    if(L.liveGame!=null&&L.games.some(g=>g.id===L.liveGame&&!g.played)){
+      useNav.getState().openModal('match',{interactive:true,id:L.liveGame,restored:true});
+      return;
+    }
     if (L.gm.fired) {
       useNav.getState().go('more', 'career');
       return;
@@ -190,9 +198,11 @@ export const useGame = create<GameState>((set, get) => ({
         budgetStart = performance.now();
       }
     }
+    if(live)L.liveMinutes=opts?.manual?(L.settings.matchMinutes??12):90;
+    await get().save();
+    if(get().L!==L)return;
     set({ sim: null, ver: get().ver + 1 });
-    get().save();
-    if (live) return useNav.getState().openModal('match', { interactive: true, id: live.id, after: reason });
+    if (live) return useNav.getState().openModal('match', { interactive: true, manual:opts?.manual, id: live.id, after: reason });
     onStop(reason, mode, !!opts?.watch, !!sim.last);
   },
   stopSim: () => {
@@ -214,7 +224,7 @@ export const useGame = create<GameState>((set, get) => ({
       await saveLeague(saveId, L);
       afterSave(saveId);
     } catch (e) {
-      console.warn('save failed', e);
+      console.warn('save failed', e);get().toast('Не удалось записать карьеру. Экспортируйте копию в настройках.', 'bad');
     }
   },
   toast: (text, kind = 'info') => {

@@ -1,3 +1,4 @@
+import { MATCH_LENGTHS } from './types';
 import { conditions,remember } from './football';
 import { careerMatch, scoutDay } from './legacy';
 // The daily loop: line-ups, matches of every competition, weekly and monthly routines.
@@ -98,17 +99,19 @@ export function playGame(L: League, g: Game): MatchBox {
 
 /** The user's game played live: the same engine and the same rules, one minute at a time. */
 export function startLive(L: League, g: Game): LiveMatch {
-  return createMatch(L.players, sideOf(club(L, g.h)), sideOf(club(L, g.a)), optsOf(L,g,true));
+  const durationMinutes=L.liveMinutes&&MATCH_LENGTHS.includes(L.liveMinutes)?L.liveMinutes:90;
+  return createMatch(L.players, sideOf(club(L, g.h)), sideOf(club(L, g.a)), {...optsOf(L,g,true),durationMinutes});
 }
 
 /** Writes a live game into the season once it is over. */
 export function applyLive(L: League, g: Game, box: MatchBox) {
-  if (g.played) return;
+  if (g.played || !L.games.includes(g) || (L.liveGame!=null && L.liveGame!==g.id)) return;
+  if(box.home.id!==g.h||box.away.id!==g.a)throw Error('Составы не соответствуют матчу');
   useState_(L.rng);
   applyGame(L, g, box);
   lastUserBox = { game: g, box };
   L.lastUserGame = g.id;
-  L.liveGame = undefined;
+  L.liveGame = undefined; L.liveMinutes=undefined;
   checkEnds(L);
   if(g.day===L.date){finishDay(L,L.date);return}
   const me = L.teams[L.user];

@@ -401,7 +401,10 @@ export interface GMState {
   offers?: string[];
 }
 
+export const MATCH_LENGTHS = [4,6,8,10,12,16,20,40,90] as const;
+export type MatchLength = typeof MATCH_LENGTHS[number];
 export interface Settings {
+  matchMinutes?: MatchLength;
   difficulty: Difficulty;
   sound: boolean;
   assistant: boolean;
@@ -538,6 +541,7 @@ export interface League {
   nextGameId: number;
   /** The user's game being played live; if the app was closed mid-match, it is played out the next day. */
   liveGame?: number;
+  liveMinutes?: MatchLength;
   negotiations: Record<number, Negotiation>;
   news: News[];
   inbox: Message[];

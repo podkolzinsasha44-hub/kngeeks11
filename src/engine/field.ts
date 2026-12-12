@@ -75,6 +75,17 @@ export class Field {
   rebounds=0;
   private action='Начало матча';
   private scoring=false;
+  // IndexedDB preserves shared references, Maps and Sets. Exclude callbacks,
+  // held input and the transient replay ring from the durable state.
+  snapshot(){
+    const {report,notify,opts,history,tail,manual,control,...data}=this;
+    return data;
+  }
+  restore(data:ReturnType<Field['snapshot']>, players:Record<number,Player>){
+    Object.assign(this,data);
+    this.history=[];this.tail=undefined;this.manual=undefined;this.control=undefined;
+    for(const man of this.men) man.p=players[man.p.id];
+  }
   recentPlay(){
     const frames=this.history.slice();
     if(frames.at(-1)?.time!==this.ticks/HZ)frames.push(this.frame());
@@ -251,7 +262,7 @@ export class Field {
     if(offside)this.stats.offsides[i]++;
     const passes=8+Math.floor(this.rand()*8);
     this.stats.passes[i]+=passes;this.stats.completed[i]+=Math.round(passes*clamp(.61+attr(provider,'pas')*.003+chemistry*.05,.48,.96));
-    const rate=.263*Math.exp(gap*.021+tactic*.1)*(this.opts.style?.shot??1)*(1+chemistry*.09)*
+    const rate=.263*Math.exp(gap*.021+tactic*.1)*(this.opts.style?.shot??1)*(1+this.urgency*6)*(1+chemistry*.09)*
       (this.opts.neutral?1:home?1.09:.93);
     if(penalty||!offside&&this.rand()<rate){
       if(penalty){attacker=this.taker(home,true);attacker.x=d*41.5;attacker.z=0}
@@ -327,7 +338,7 @@ export class Field {
     this.flags.clear();
     this.provider=this.owner && this.owner.home===a.home && this.owner!==a?this.owner:undefined;
     this.owner=a;this.free=false;this.touch=0;this.curl=0;this.landing=undefined;this.receiver=undefined;this.hold=0;
-    this.wait=1.15+this.rand()*2.9+(1-a.traits.brain)*.75-this.tactic(a.home)*.26;
+    this.wait=1.15+this.rand()*2.9+(1-a.traits.brain)*.75-this.tactic(a.home)*.26;this.wait*=1-this.urgency*.53;
     this.carry=(this.rand()-.5)*12;
     this.action='Владение';
   }
@@ -347,6 +358,7 @@ export class Field {
     this.provider=this.start=this.shot=undefined;this.scoring=false;
     this.pause=0;this.wait=.9;this.action='С центра поля';this.history=[];
   }
+  private get urgency(){return clamp((40-(this.opts.durationMinutes??90))/34,0,1)}
   private decide(input?:Control){
     const a=this.owner,d=this.sign(a),tactic=this.tactic(a.home);
     const marker=this.closest(!a.home,a),pressure=sq(marker,a);
@@ -384,8 +396,8 @@ export class Field {
       const lane=this.exploit[+!a.home]*Math.sign(r.z*d);
       const aim=input?(dx*input.x+dz*input.z)/Math.sqrt(l):0
       if(input&&aim<-.4)continue
-      const value=aim*32+dx*d*(.115+.09*tactic+a.traits.risk*.14)-l*.009+Math.sqrt(space)*.83-risk*(2.45-a.traits.risk)
-        +this.rand()*(15-a.traits.brain*8)+bond*3.1+lane*2.7+attr(r,'att')*.045-Math.abs(r.z)*.09;
+      const value=aim*32+dx*d*((input?0:this.urgency*.22)+.115+.09*tactic+a.traits.risk*.14)-l*.009+Math.sqrt(space)*.83-risk*(2.45-a.traits.risk)
+        +this.rand()*(15-a.traits.brain*8)+bond*3.1+lane*2.7+attr(r,'att')*.045-Math.abs(r.z)*(.09+this.urgency*.12);
       if(value>score){score=value;chosen=r}
     }
     if(!chosen){this.flags.clear();this.wait+=.45;this.carry=-this.carry;return}

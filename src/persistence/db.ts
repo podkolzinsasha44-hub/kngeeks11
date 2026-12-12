@@ -1,3 +1,4 @@
+import type {MatchCheckpoint} from '../engine/match';
 import Dexie, { type Table } from 'dexie';
 import type { League } from '../engine/types';
 
@@ -13,9 +14,11 @@ export interface SaveMeta {
 class DB extends Dexie {
   saves!: Table<SaveMeta, string>;
   blobs!: Table<{ id: string; data: League }, string>;
+  matches!: Table<{id:string;fixture:number;state:MatchCheckpoint}, string>;
   constructor() {
     super('football-gm-arena-v1');
     this.version(1).stores({ saves: 'id, updated', blobs: 'id' });
+    this.version(2).stores({ matches:'id' });
   }
 }
 
@@ -40,7 +43,8 @@ function setLast(id: string) {
 
 export async function saveLeague(id: string, L: League) {
   const meta: SaveMeta = { id, name: `${L.gm.name} · ${L.teams[L.user]?.ru ?? ''}`, team: L.user, season: L.season, date: L.date, updated: Date.now() };
-  await db.transaction('rw', db.saves, db.blobs, async () => {
+  await db.transaction('rw', db.saves, db.blobs, db.matches, async () => {
+    if(L.liveGame==null)await db.matches.delete(id);
     await db.blobs.put({ id, data: L });
     await db.saves.put(meta);
   });
@@ -58,7 +62,8 @@ export async function listSaves() {
 }
 
 export async function deleteSave(id: string) {
-  await db.transaction('rw', db.saves, db.blobs, async () => {
+  await db.transaction('rw', db.saves, db.blobs, db.matches, async () => {
+    await db.matches.delete(id);
     await db.saves.delete(id);
     await db.blobs.delete(id);
   });
