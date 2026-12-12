@@ -1,4 +1,8 @@
 # Передача разработки · 12.12.2026
+
+## Модели футболистов v1
+Процедурная анатомия лица, стабильная индивидуальная внешность, разные причёски и экипировка, рост и номера из базы, пакетная отрисовка. См. [CHARACTER_RENDERING.md](CHARACTER_RENDERING.md). Проверка на физическом iPhone ещё не выполнена; это не фотореалистичные сканы.
+
 [Быстрый матч](https://football-gm-27-arena.carefreelake64.chatgpt.site/?arena=1) · [Тест iPhone](https://football-gm-27-arena.carefreelake64.chatgpt.site/?benchmark=1) · [Карьера](https://football-gm-27-arena.carefreelake64.chatgpt.site/)
 
 ## Карьера · сборка ce8c578a
