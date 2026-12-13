@@ -23,7 +23,10 @@ export function Play({
   quick?: boolean;teams:string[];onPause?:()=>void;onEnd?:()=>void;kitDetails?:readonly KitIdentity[];
 }) {
   const lite=useEffects(s=>s.lite);
-  const radar=useRef<HTMLCanvasElement>(null),wide=useRef(false);
+  const radar=useRef<HTMLCanvasElement>(null),lens=useRef(0);
+  const skill=useRef<HTMLButtonElement>(null),meter=useRef<HTMLDivElement>(null);
+  const charge=useRef<number|null>(null);
+  const cycle=()=>{lens.current=(lens.current+1)%3};
   const field = live.field!,
     canvas = useRef<HTMLCanvasElement>(null),
     hud = useRef<HTMLDivElement>(null),
@@ -34,7 +37,7 @@ export function Play({
   const pad = useRef<Control>({ home, x: 0, z: 0, sprint: false }).current;
   const knob = useRef<HTMLSpanElement>(null),
     finger = useRef<number | null>(null),
-    held = useRef(new Map<number, number>()).current;
+    held = useRef(new Map<number, {time:number;x:number;y:number}>()).current;
   const keyboard = useRef(new MatchKeyboard()).current;
   const touch = useRef({ x: 0, z: 0, sprint: false }).current;
   const syncInput = () => {
@@ -52,6 +55,7 @@ export function Play({
     pad.x = pad.z = 0;
     pad.sprint = pad.switch = false;
     pad.command = undefined;
+    pad.skill=undefined;charge.current=null;
     finger.current = null;
     held.clear();
     if (knob.current) knob.current.style.transform = '';
@@ -79,15 +83,19 @@ export function Play({
       e.stopPropagation();
       if (e.repeat) return;
       if (action === 'pause') { togglePause(); return; }
-      if (action === 'camera') { wide.current = !wide.current; return; }
+      if (action === 'camera') { cycle(); return; }
       if (state.current.paused || state.current.ai) return;
-      if (keyboard.down(e.code, performance.now()) === 'switch') pad.switch = true;
+      const event=keyboard.down(e.code, performance.now());
+      if (event === 'switch') pad.switch = true;
+      if (event === 'skill') pad.skill='auto';
+      if (action==='pass'||action==='shot') charge.current=performance.now();
       syncInput();
     };
     const up = (e: KeyboardEvent) => {
       if (!matchBinding(e.code)) return;
       if (!editable(e)) { e.preventDefault(); e.stopPropagation(); }
       const command = keyboard.up(e.code, performance.now());
+      if(command)charge.current=null;
       if (!state.current.paused && !state.current.ai && !live.done && command)
         pad.command = { ...command, expires: field.ticks + 7 };
       syncInput();
@@ -112,6 +120,7 @@ export function Play({
     let frame = 0,
       last = 0,
       debt = 0,
+      slow = 0,
       paint = -100,
       prev = field.frame(),
       curr = field.frame(),
@@ -133,6 +142,13 @@ export function Play({
         last = 0;
         return;
       }
+      // Do not pay for 120 Hz rendering on phones. Physics always advances at HZ.
+      const dt=now-last;
+      if(last && dt<(lite?30:15))return;
+      if(last&&dt<200){
+        slow=dt>46?slow+1:Math.max(0,slow-1);
+        if(slow>=24){scene.reduceResolution();slow=0}
+      }
       field.control = state.current.ai ? undefined : pad;
       if (last) debt += (Math.min(100, now - last) * HZ) / 1000;
       last = now;
@@ -150,9 +166,18 @@ export function Play({
       }
       const pose = interpolate(prev, curr, debt, out);
       if (!state.current.ai && field.selected != null) pose.focus = field.selected;
-      scene.renderFrame(pose, wide.current);
+      scene.renderFrame(pose,lens.current===2,lens.current===1);
+      if(meter.current){
+        const power=charge.current===null?0:Math.min(1,(now-charge.current)/650);
+        meter.current.hidden=power<=0;
+        meter.current.style.setProperty('--charge',String(power));
+      }
       if (now - paint > 100 || live.done || field.ticks === field.minuteTicks * 45) {
         paint = now;
+        if(skill.current){
+          skill.current.textContent=field.defending?'Отбор':'Финт';
+          skill.current.dataset.wait=String(field.skillDelay>0);
+        }
         if(radar.current)drawRadar(radar.current,pose,kits);
         const seconds = Math.floor((field.ticks * 60) / field.minuteTicks),
           p = pose.team.find((q) => q.p.id === pose.focus);
@@ -200,10 +225,11 @@ export function Play({
         <span style={{borderColor:kits[0]}}>{teams[0]}</span><b ref={score}/>
         <span style={{borderColor:kits[1]}}>{teams[1]}</span><time ref={clock}/>
       </div><div ref={hud} className="onBall"/></div>
+      <div ref={meter} hidden className="kickMeter"><div/></div>
       <div className="playOptions">
         {!error && !live.done && (
           <>
-            <button aria-label="Камера" onClick={()=>{wide.current=!wide.current}}>◉</button>
+            <button aria-label="Камера" onClick={cycle}>◉</button>
             <button
               onClick={() => {
                 reset();
@@ -230,7 +256,7 @@ export function Play({
             ? 'Финальный счёт ' + live.score().join(' : ')
             : field.ticks === 45 * field.minuteTicks
               ? 'Перерыв'
-              : 'Пауза'}
+              : <>Пауза<small>Финт — касание или свайп вбок. Вверх — проброс, вниз — уход назад. В защите — отбор.</small><small>Пас вверх — на ход. Свайп с удара вверх или вниз — выбор угла. Удерживай для силы. Кнопка ◉ меняет камеру.</small></>}
         </strong>
       ) : (
         !ai && (
@@ -258,26 +284,36 @@ export function Play({
             </button>
             <div className="keyboardHelp" aria-label="Управление с клавиатуры">
               <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Движение</span>
-              <span><kbd>Shift</kbd> Рывок · <kbd>Q</kbd> Смена</span>
+              <span><kbd>Shift</kbd> Рывок · <kbd>Q</kbd> Смена · <kbd>R</kbd> Финт</span>
               <span><kbd>E</kbd> / <kbd>Space</kbd> Пас · <kbd>F</kbd> Удар</span>
               <span><kbd>C</kbd> Камера · <kbd>Esc</kbd> / <kbd>P</kbd> Пауза</span>
             </div>
             <div className="padKeys">
-              {(['switch', 'shot', 'pass', 'sprint'] as const).map((k, i) => (
+              {(['switch', 'shot', 'pass', 'sprint', 'skill'] as const).map((k, i) => (
                 <button
                   key={k}
+                  ref={k==='skill'?skill:undefined}
+                  className={'key-'+k}
                   onPointerDown={(e) => {
                     e.currentTarget.setPointerCapture(e.pointerId);
-                    held.set(e.pointerId, performance.now());
+                    held.set(e.pointerId, {time:performance.now(),x:e.clientX,y:e.clientY});
+                    if(k==='pass'||k==='shot')charge.current=performance.now();
                     if (k === 'sprint') { touch.sprint = true; syncInput(); }
                     if (k === 'switch') pad.switch = true;
                   }}
                   onPointerUp={(e) => {
                     const begin = held.get(e.pointerId);
+                    if(begin&&k==='skill'){
+                      const x=e.clientX-begin.x,y=e.clientY-begin.y;
+                      pad.skill=Math.hypot(x,y)<14?'auto':Math.abs(y)>Math.abs(x)?(y<0?'push':'pull'):(x<0?'left':'right');
+                    }
+                    if(k==='pass'||k==='shot')charge.current=null;
                     if (begin !== undefined && (k === 'pass' || k === 'shot'))
                       pad.command = {
                         type: k,
-                        power: Math.min(1, (performance.now() - begin) / 650),
+                        through:k==='pass'&&e.clientY<begin.y-19,
+                        aim:k==='shot'&&Math.abs(e.clientY-begin.y)>12?Math.max(-1,Math.min(1,(e.clientY-begin.y)/46)):undefined,
+                        power: Math.min(1, (performance.now() - begin.time) / 650),
                         expires: field.ticks + 7,
                       };
                     held.delete(e.pointerId);
@@ -285,11 +321,12 @@ export function Play({
                   }}
                   onPointerCancel={reset}
                   onLostPointerCapture={(e) => {
+                    if(held.has(e.pointerId)&&(k==='pass'||k==='shot'))charge.current=null;
                     held.delete(e.pointerId);
                     if (k === 'sprint') { touch.sprint = false; syncInput(); }
                   }}
                 >
-                  {['Смена', 'Удар', 'Пас', 'Рывок'][i]}
+                  {['Смена', 'Удар', 'Пас', 'Рывок', 'Финт'][i]}
                 </button>
               ))}
             </div>

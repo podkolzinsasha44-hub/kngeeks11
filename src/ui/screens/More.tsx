@@ -59,16 +59,18 @@ export function MoreScreen() {
             >
               <div className="tile-symbol"><Icon name={t.icon} size={23} /></div>
               {badge > 0 && <span className="absolute right-3 top-3 min-w-[20px] h-5 px-1.5 rounded-full bg-bad text-white text-[11px] font-semibold flex items-center justify-center">{badge}</span>}
-              <div className="font-display uppercase tracking-wide text-[16px] mt-auto pt-3">{t.title}</div>
-              <div className="text-[12px] text-muted truncate">{t.sub(L)}</div>
+              <div className="tileCopy">
+                <div className="font-display uppercase tracking-wide text-[16px] mt-auto pt-3">{t.title}</div>
+                <div className="text-[12px] text-muted truncate">{t.sub(L)}</div>
+              </div>
             </motion.button>
           );
         })}
       </div>
-      <Button full className="mt-4 lg:w-auto lg:px-8" onClick={quit}>Выйти в главное меню</Button>
+      <div className="moreBottom"><Button full className="mt-4 lg:w-auto lg:px-8" onClick={quit}>Выйти в главное меню</Button>
       <details className="credits"><summary>Об игре и источниках</summary><p>
         Фан-проект, не связан с РПЛ, РФС, FIFA, UEFA и клубами; некоммерческий. Составы клубов — сентябрь 2026 (Википедия, CC BY-SA). Биографии, оценки стоимости и статистика — открытый набор transfermarkt-datasets (CC0). Фотографии игроков загружаются с Transfermarkt. Зарплаты — модель. Все игроки на старте реальные; вымышлены только воспитанники академий следующих сезонов.
-      </p></details>
+      </p></details></div>
     </Screen>
   );
 }

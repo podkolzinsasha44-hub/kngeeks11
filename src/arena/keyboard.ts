@@ -3,11 +3,11 @@ const bindings = {
   KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down',
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
   ShiftLeft: 'sprint', ShiftRight: 'sprint',
-  KeyE: 'pass', Space: 'pass', KeyF: 'shot', KeyQ: 'switch',
+  KeyE: 'pass', Space: 'pass', KeyF: 'shot', KeyQ: 'switch', KeyR: 'skill',
   KeyC: 'camera', Escape: 'pause', KeyP: 'pause',
 } as const;
 type Action = (typeof bindings)[keyof typeof bindings];
-export type MatchKey = 'pass' | 'shot' | 'switch' | 'camera' | 'pause';
+export type MatchKey = 'pass' | 'shot' | 'switch' | 'skill' | 'camera' | 'pause';
 export function matchBinding(code: string): Action | undefined {
   return Object.prototype.hasOwnProperty.call(bindings, code)
     ? bindings[code as keyof typeof bindings] : undefined;
@@ -24,7 +24,7 @@ export class MatchKeyboard {
     if (!action || this.pressed.has(code)) return;
     const already = this.has(action);
     this.pressed.set(code, now);
-    if (!already && (action === 'switch' || action === 'camera' || action === 'pause')) return action;
+    if (!already && (action === 'switch' || action === 'skill' || action === 'camera' || action === 'pause')) return action;
   }
   up(code: string, now: number): { type: 'pass' | 'shot'; power: number } | undefined {
     const start = this.pressed.get(code);

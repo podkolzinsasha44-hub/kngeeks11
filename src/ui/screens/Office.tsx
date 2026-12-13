@@ -74,7 +74,13 @@ export function Office() {
         <button onClick={()=>go('market')}>Трансферы <b>{money(t.budget)}</b></button>
         <button onClick={()=>go('league')}>{cfg.short} · {place} место <b>{t.rec.pts} оч.</b></button>
         {recent[0]&&<button onClick={()=>openModal('match',{id:recent[0].id})}>Последний матч <b>{recent[0].hs} : {recent[0].as}</b></button>}
-        {fixture.map(g=><div key={g.id}><small>{dateShort(g.day)}</small>{club(L,g.h===L.user?g.a:g.h).ru}</div>)}
+        {fixture.map(g=>{
+          const against=club(L,g.h===L.user?g.a:g.h);
+          return <div key={g.id} className="nextFixture"><small>{dateShort(g.day)}</small>
+            <TeamBadge team={against} size={22}/><span className="truncate">{against.ru}</span>
+            <small>{g.h===L.user?'Дома':'В гостях'}</small>
+          </div>;
+        })}
       </aside>
       <SimSheet open={sheet} onClose={()=>show(false)}/>
     </main>

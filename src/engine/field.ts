@@ -9,7 +9,7 @@ export const HZ=30;
 const dt=1/HZ;
 type XY={x:number;z:number};
 const sq=(a:XY,b:XY)=>(a.x-b.x)**2+(a.z-b.z)**2;
-export type Pose=XY & {p:Player;home:boolean;keeper:boolean;angle:number;stride:number;speed:number;kick:number;fall:number;dive:number};
+export type Pose=XY & {p:Player;home:boolean;keeper:boolean;angle:number;stride:number;speed:number;kick:number;fall:number;dive:number;feint?:number};
 type Man=Pose & {base:number;confidence:number;load:number;starter:boolean;booked:boolean;traits:ReturnType<typeof instincts>;vx:number;vz:number;tx:number;tz:number;u:number;v:number;cond:number;shift:number;run:number};
 export interface Frame {
   time:number; team:Pose[]; ball:XY & {y:number}; focus:number; label:string; celebrate?:boolean;
@@ -25,12 +25,49 @@ const attr=(a:Man,k:'dri'|'def'|'pas'|'pac'|'sho'|'phy'|'att')=>{
 };
 
 // World coordinates are metres. Rendering and wall time never enter the integrator.
-export type Control={home:boolean;x:number;z:number;sprint:boolean;switch?:boolean;command?:{type:'pass'|'shot';power:number;expires:number}}
+export type Control={home:boolean;x:number;z:number;sprint:boolean;switch?:boolean;skill?:'left'|'right'|'auto'|'pull'|'push';command?:{type:'pass'|'shot';power:number;expires:number;through?:boolean;aim?:number}}
 export class Field {
   get minuteTicks(){return Math.round((this.opts.durationMinutes??90)*HZ*60/90)}
   control?:Control
   selected?:number
   private manual?:Man
+  private recovery=0;
+  private moveEnd=0;
+  private moveId?:number;
+  private side=0;
+  private burst=0;
+  get defending(){return !!this.control&&this.owner.home!==this.control.home&&!this.free}
+  get skillDelay(){return Math.max(0,this.recovery-this.ticks)/HZ}
+  private trick(a:Man,c:Control){
+    const kind=c.skill;
+    c.skill=undefined;
+    if(!kind||this.free||a.fall||a.keeper||this.ticks<this.recovery||this.pause>0)return;
+    const b=this.ball;
+    if(this.defending){
+      const x=b.x-a.x,z=b.z-a.z,dist=Math.hypot(x,z)||.01;
+      if(dist>3.1||b.y>1.1)return;
+      this.recovery=this.ticks+31;
+      const facing=(x*Math.sin(a.angle)+z*Math.cos(a.angle))/dist;
+      a.angle=Math.atan2(x,z);a.kick=.72;
+      a.vx=a.vx*.48+x/dist*2.7;a.vz=a.vz*.48+z/dist*2.7;
+      const reach=clamp(.86+attr(a,'def')*.009+(facing-.5)*.24,.8,1.79);
+      if(dist<reach&&facing>-.16&&sq(a,this.owner)<=4.7){
+        this.give(a);this.steals++;this.action='Чистый отбор';
+      }else this.action='Выпад';
+      return;
+    }
+    if(this.owner!==a||sq(a,b)>1.65||b.y>.86||a.kick>.32)return;
+    const dx=Math.sin(a.angle),dz=Math.cos(a.angle),marker=this.closest(!a.home,a);
+    const stick=c.x*dz-c.z*dx;
+    const away=(marker.x-a.x)*dz-(marker.z-a.z)*dx;
+    const dir=kind==='left'?-1:kind==='right'?1:Math.abs(stick)>.3?Math.sign(stick):away>0?-1:1;
+    this.moveId=a.p.id;
+    this.moveEnd=this.ticks+13;
+    this.recovery=this.ticks+Math.round(36-attr(a,'dri')*.13);
+    this.side=dir;this.burst=kind==='pull'?-1:kind==='push'?1:0;
+    this.touch=0;
+    this.action=this.burst<0?'Уход назад':this.burst>0?'Проброс':'Переступ';
+  }
   private select(){
     const c=this.control
     if(!c){this.manual=undefined;this.selected=undefined;return}
@@ -45,6 +82,7 @@ export class Field {
       }
     }
     c.switch=false;this.manual=a;this.selected=a?.p.id
+    if(a&&c.skill)this.trick(a,c)
     if(c.command&&(c.command.expires<this.ticks||this.owner.home!==c.home&&!this.free))c.command=undefined
   }
   ticks=0;
@@ -338,6 +376,7 @@ export class Field {
     }
     this.flags.clear();
     this.provider=this.owner && this.owner.home===a.home && this.owner!==a?this.owner:undefined;
+    this.moveEnd=0;
     this.owner=a;this.free=false;this.touch=0;this.curl=0;this.landing=undefined;this.receiver=undefined;this.hold=0;
     this.wait=1.15+this.rand()*2.9+(1-a.traits.brain)*.75-this.tactic(a.home)*.26;this.wait*=1-this.urgency*.53;
     this.carry=(this.rand()-.5)*12;
@@ -363,6 +402,7 @@ export class Field {
   private decide(input?:Control){
     const a=this.owner,d=this.sign(a),tactic=this.tactic(a.home);
     const marker=this.closest(!a.home,a),pressure=sq(marker,a);
+    const through=input?.command?.type==='pass'&&input.command.through;
     const dist=Math.sqrt((52.5-d*a.x)**2+a.z*a.z);
     const untilBreak=(this.ticks<90*this.minuteTicks?45:15)*this.minuteTicks;
     if(!input&&this.ticks%untilBreak<untilBreak-3*HZ&&!a.keeper&&dist<27&&Math.abs(a.z)<16&&this.rand()<(.047+(27-dist)*.0027+tactic*.012+(a.traits.risk-.45)*.046)*(this.opts.style?.shot??1)){
@@ -397,26 +437,28 @@ export class Field {
       const lane=this.exploit[+!a.home]*Math.sign(r.z*d);
       const aim=input?(dx*input.x+dz*input.z)/Math.sqrt(l):0
       if(input&&aim<-.4)continue
-      const value=aim*32+dx*d*((input?0:this.urgency*.22)+.115+.09*tactic+a.traits.risk*.14)-l*.009+Math.sqrt(space)*.83-risk*(2.45-a.traits.risk)
+      const value=aim*32+(through?dx*d*.7+Math.max(0,r.vx*d)*2:0)+dx*d*((input?0:this.urgency*.22)+.115+.09*tactic+a.traits.risk*.14)-l*.009+Math.sqrt(space)*.83-risk*(2.45-a.traits.risk)
         +this.rand()*(15-a.traits.brain*8)+bond*3.1+lane*2.7+attr(r,'att')*.045-Math.abs(r.z)*(.09+this.urgency*.12);
       if(value>score){score=value;chosen=r}
     }
     if(!chosen){this.flags.clear();this.wait+=.45;this.carry=-this.carry;return}
     const r=chosen,b=this.ball;
-    const distance=Math.sqrt(sq(a,r)),duration=.27+distance/(15+attr(a,'pas')*.1);
+    const power=input?.command?.power??.5;
+    const distance=Math.sqrt(sq(a,r)),duration=(.27+distance/(15+attr(a,'pas')*.1))/(input?.command?.type==='pass' ? .83+.42*power:1);
     const chemistry=this.bond.get(a.p.id)?.get(r.p.id)??0;
     const weak=a.p.foot!=='B'&&((r.z-a.z)*d>0)===(a.p.foot==='L');
     const error=(1-chemistry*.28)*(weak?1.13:1)*(this.stats.weather==='rain'?1.1:1)*(105-attr(a,'pas'))*.0018*distance*(pressure<6?1.6:1);
-    const tx=clamp(r.x+r.vx*duration*(.63+chemistry*.23),-51,51)+(this.rand()-.5)*error;
+    const lead=through?d*clamp(2+power*4+r.vx*d*.28,1.8,7.2):0;
+    const tx=clamp(r.x+r.vx*duration*(.63+chemistry*.23)+lead,-51,51)+(this.rand()-.5)*error;
     const tz=clamp(r.z+r.vz*duration*(.63+chemistry*.23),-33,33)+(this.rand()-.5)*error;
-    const high=distance>22&&this.rand()<.6;
+    const high=input?(!through&&power>.78&&distance>10):distance>22&&this.rand()<.6;
     this.landing={x:tx,z:tz};
     this.curl=(this.rand()-.5)*(high?.24:.09);
     const drag=high?1.014:1+duration*.057;
     b.vx=(tx-b.x)/duration*drag;b.vz=(tz-b.z)/duration*drag;b.vy=high?4.9*duration:0;
     a.angle=Math.atan2(b.vx,b.vz);a.kick=1;
     this.receiver=r;this.passFrom=a;this.free=true;this.hold=0;this.passes++;this.stats.passes[+!a.home]++;
-    this.action=high?'Верхом':'Пас';
+    this.action=through?'На ход':high?'Верхом':'Пас';
   }
   private shoot(distance:number,pressure:number,penalty=false,input?:Control){
     const a=this.owner,d=this.sign(a),b=this.ball;
@@ -427,11 +469,14 @@ export class Field {
     const ref=keeper&&'ref' in keeper.p.r?(keeper.p.r.ref*.63+keeper.p.r.pos*.22+keeper.p.r.han*.15)*keeper.cond*(this.minute>75?1.04:1):45;
     const xg=penalty?.77:clamp(.54*Math.exp(-distance*.091+(ability-ref)*.017-Math.abs(a.z)*.032)*(pressure<6?.65:1),.01,.8);
     const scatter=penalty?1.75:(3.1+distance*.32)*(114-ability)/45*(pressure<6?1.35:1);
-    const aim=input?input.z*3.4+(this.rand()-.5)*scatter:(this.rand()<.5?-1:1)*(1.2+this.rand()*1.9)+(this.rand()-.5)*scatter*2;
+    const power=input?.command?.power??.5;
+    const direction=clamp(input?.command?.aim??input?.z??0,-1,1);
+    const aim=input?direction*3.1+(this.rand()-.5)*scatter*(.54+.68*Math.max(0,power-.72)):(this.rand()<.5?-1:1)*(1.2+this.rand()*1.9)+(this.rand()-.5)*scatter*2;
     const duration=Math.max(.16,distance/((15+ability*.13)*(input?.command ? .78+.4*input.command.power : 1)));
     b.vx=(52.5*d-b.x)/duration;b.vz=(aim-b.z)/duration;
-    b.vy=(.18+this.rand()*(1.46+scatter*.175)-b.y)/duration+4.905*duration;
-    this.curl=(this.rand()-.5)*.37;
+    const height=input?.command?.type==='shot' ? .28+power*power*1.98+(this.rand()-.5)*(.24+scatter*.098):.18+this.rand()*(1.46+scatter*.175);
+    b.vy=(height-b.y)/duration+4.905*duration;
+    this.curl=input?.command?.type==='shot'?-direction*d*(1-power)*.145:(this.rand()-.5)*.37;
     this.diveTarget=0;
     this.shot={penalty,dir:d,x:a.x*d,z:a.z*d,xg,home:a.home,shooter:a.p.id,passer:this.provider?.p.id,
       reaction:(penalty?.48:.36)-ref*.0025,reach:(penalty?.8:1.22)+ref*.008+this.rand()*.32};
@@ -499,18 +544,29 @@ export class Field {
     for(const a of team){
       const pad=a===this.manual?this.control:undefined
       if(steer||pad){
-        if(pad){a.tx=a.x+pad.x*3.4;a.tz=a.z+pad.z*3.4}
+        const doing=pad&&this.ticks<this.moveEnd&&a.p.id===this.moveId&&!this.free;
+        if(pad){
+          let x=pad.x,z=pad.z;
+          if(doing){
+            const dx=Math.sin(a.angle),dz=Math.cos(a.angle),early=this.ticks<=this.moveEnd-9;
+            // Keep the pivot axis fixed until the outside foot is planted.
+            const forward=this.burst===-1?-.82:this.burst===1?1:.6;
+            const lateral=this.side*(this.burst ? .19:early?-.43:.98);
+            x=forward*dx+lateral*dz;z=forward*dz-lateral*dx;
+          }
+          a.tx=a.x+x*3.4;a.tz=a.z+z*3.4;
+        }
         const dx=clamp(a.tx,-51.8,51.8)-a.x,dz=clamp(a.tz,-33.5,33.5)-a.z;
       const len=Math.sqrt(dx*dx+dz*dz)||.001;
       const carrying=a===this.owner&&!this.free;
       const sprint=len>8||carrying||sq(a,this.ball)<144;
-      const top=pad?(pad.sprint?4.7:2.1)+attr(a,"pac")*.041:(carrying?2.45:sprint?4.7:2.6)+attr(a,'pac')*.041;
+      const top=pad?(pad.sprint||doing?4.7:2.1)+attr(a,"pac")*.041:(carrying?2.45:sprint?4.7:2.6)+attr(a,'pac')*.041;
       const scale=a.fall||Math.abs(a.dive)>.05?0:Math.min(2.4,top/len);
       const ax=dx*scale-a.vx,az=dz*scale-a.vz;
-      const f=Math.min(1,(pad?1:3)*dt*(this.stats.weather==="rain"?.84:1)*(7.4+attr(a,"phy")*.044)/(Math.sqrt(ax*ax+az*az)||1));
+      const f=Math.min(1,(pad?(doing?2.36:1.28):3)*dt*(this.stats.weather==="rain"?.84:1)*(7.4+attr(a,"phy")*.044)/(Math.sqrt(ax*ax+az*az)||1));
       a.vx+=ax*f;a.vz+=az*f;
       a.speed=Math.sqrt(a.vx*a.vx+a.vz*a.vz);
-      if(a.kick<.4){
+      if(a.kick<.4&&!doing){
         const angle=!a.keeper&&a.speed>.6?Math.atan2(a.vx,a.vz):Math.atan2(this.ball.x-a.x,this.ball.z-a.z);
         a.angle+=clamp(Math.atan2(Math.sin(angle-a.angle),Math.cos(angle-a.angle)),-.57,.57);
       }
@@ -562,12 +618,15 @@ export class Field {
       this.touch-=dt;
       if(this.touch<=0||sq(a,b)>1.65){
         const interval=clamp(.39-attr(a,'dri')*.0014-a.speed*.012,.16,.34);
-        const lead=.36+a.speed*.08,foot=Math.sin(a.stride)>.0?.13:-.13;
+        const manual=a===this.manual,step=manual&&this.moveEnd>this.ticks&&this.moveId===a.p.id;
+        const nextPhase=a.stride+interval*Math.min(a.speed*5,7.6+a.speed*.98);
+        const lead=step?this.burst*.76+.22:manual ? .34+a.speed*(this.control?.sprint ? .081:.051):.36+a.speed*.08;
+        const foot=step?this.side*.42:manual?-.135*Math.sin(nextPhase):Math.sin(a.stride)>.0?.13:-.13;
         const sx=Math.sin(a.angle),cz=Math.cos(a.angle);
         b.vx=a.vx+(a.x+sx*lead+cz*foot-b.x)/interval;
         b.vz=a.vz+(a.z+cz*lead-sx*foot-b.z)/interval;
         b.vy=b.y>.22?-2:.24+a.speed*.085;
-        this.touch=interval;
+        this.touch=step ? .09:interval;
       }
       this.integrate();
       if(this.hold>1.16&&!a.keeper){
@@ -711,7 +770,8 @@ export class Field {
   }
   frame():Frame{
     const {x,z,y}=this.ball;
-    return {time:this.ticks/HZ,team:this.men.map(({x,z,p,home,keeper,angle,speed,stride,kick,fall,dive})=>({x,z,p,home,keeper,angle,speed,stride,kick,fall,dive})),
+    const feint=this.ticks<this.moveEnd?this.side*Math.sin(Math.PI*(this.moveEnd-this.ticks)/13):0;
+    return {time:this.ticks/HZ,team:this.men.map(({x,z,p,home,keeper,angle,speed,stride,kick,fall,dive})=>({x,z,p,home,keeper,angle,speed,stride,kick,fall,dive,feint:p.id===this.moveId?feint:0})),
       ball:{x,z,y},focus:this.owner.p.id,label:this.action,celebrate:this.scoring};
   }
 }

@@ -143,7 +143,7 @@ export function LiveMatchScreen({ id, onDone,manualStart=false,checkpoint,restor
   const count=live.events.length;
   const shown=useMemo(()=>live.events.slice(0,count),[live,count]);
   const events = useMemo(() => [...shown].reverse(), [shown]);
-  if(manual)return <Suspense fallback={<div>Загрузка поля…</div>}><Play teams={[g.h,g.a]} onPause={persist} onEnd={finish} live={live} home={home} kits={kits(H.primary,A.primary)} kitDetails={[H,A]} leave={()=>{control(false);setReady(false);setPaused(true);if(live.done)finish()}}/></Suspense>
+  if(manual)return <Suspense fallback={<div>Загрузка поля…</div>}><Play teams={[g.h,g.a]} onPause={persist} onEnd={finish} live={live} home={home} kits={kits(H,A)} kitDetails={[H,A]} leave={()=>{control(false);setReady(false);setPaused(true);if(live.done)finish()}}/></Suspense>
   return (
     <div className={"match-room absolute inset-0 flex flex-col"+(full?" expanded":"")+(full&&clean&&!paused?" clean":"")}>
       <div className="absolute inset-0 opacity-70 pointer-events-none" style={{ background: `linear-gradient(100deg, color-mix(in oklab, ${H.primary} 45%, transparent), transparent 45%, transparent 55%, color-mix(in oklab, ${A.primary} 45%, transparent))` }} />

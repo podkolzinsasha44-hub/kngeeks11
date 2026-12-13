@@ -1,7 +1,8 @@
 import {pitchCamera} from './camera';
 import { surface,rainfall } from './surface';
 import type { Weather } from '../../engine/football';
-import { squadRenderer } from './classicPlayers';
+import { astraSquad } from './astra';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import { stands,matchBall } from './stands';
 import type {Frame} from '../../engine/field';
 import * as T from 'three';
@@ -107,7 +108,19 @@ export function stadium(canvas:HTMLCanvasElement,kits:string[],lite:boolean,sky:
     }
   }
   const releaseStands=stands(scene,kits,lite);
-  const squad=squadRenderer(scene,kits,lite,overcast);
+  const squad=astraSquad(scene,kits,lite,overcast,_identities);
+  let park:T.Group|undefined,disposed=false;
+  const steel=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  new GLTFLoader().load(import.meta.env.BASE_URL+'arena/park.glb',g=>{
+    g.scene.traverse(o=>{
+      if(o instanceof T.Mesh){
+        o.material.dispose();
+        if(disposed){o.geometry.dispose();return}
+        o.geometry.computeVertexNormals();o.material=steel;
+      }
+    });
+    if(!disposed){park=g.scene;scene.add(park)}
+  },undefined,()=>{/* The baked crowd also works without the roof. */});
   const ad=document.createElement('canvas');
   ad.width=1024;ad.height=64;
   const ctx=ad.getContext('2d')!;
@@ -179,6 +192,9 @@ export function stadium(canvas:HTMLCanvasElement,kits:string[],lite:boolean,sky:
     const active=frame.team.find(r=>r.p.id===frame.focus);
     drops?.update(t);
     squad.draw(frame);
+    const status=squad.info().status;
+    if(canvas.dataset.renderer!==status)canvas.dataset.renderer=status;
+    if(park)park.visible=!wide;
     for(const a of frame.team){
       shadow(a.x+.16,a.z+.08,.63);
       if(a===active)ring.position.set(a.x,.046,a.z);
@@ -205,11 +221,12 @@ export function stadium(canvas:HTMLCanvasElement,kits:string[],lite:boolean,sky:
     }
     renderer.render(scene,camera);
   }
-  return {draw,renderFrame,diagnostics:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,resolution:[canvas.width,canvas.height]}),reduceResolution(){
+  return {draw,renderFrame,diagnostics:()=>({...squad.info(),park:!!park,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,resolution:[canvas.width,canvas.height]}),reduceResolution(){
     if(quality<=.85)return;
     quality=Math.max(.85,Math.min(quality,renderer.getPixelRatio())*.81);
     resize();
   },dispose(){
+    disposed=true;park?.traverse(o=>{if(o instanceof T.Mesh)o.geometry.dispose()});steel.dispose();
     observer.disconnect();drops?.dispose();grass.grain.dispose();map.dispose();releaseStands();squad.dispose();leather.dispose();shadowMap.dispose();adMap.dispose();
     for(const obj of [plane,arena,net,ball,ring,shadows,boards]){
       obj.geometry.dispose();obj.material.dispose();

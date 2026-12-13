@@ -115,6 +115,11 @@ try {
     report.runs.map((r) => [r.backend, r.equal, r.error]),
   );
   assert.equal(report.scenes.length, 2);
+  for (const scene of report.scenes) {
+    assert.equal(scene.models, 22, 'Match must use a complete Astra lineup');
+    assert.equal(scene.status, 'astra');
+    assert.equal(scene.park, true);
+  }
   assert(report.runs.some((r) => r.backend === 'wasm' && r.equal));
   await page.goto(root);
   await page.waitForFunction(() => window.__fgm?.game.getState().world);

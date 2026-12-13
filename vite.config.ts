@@ -40,7 +40,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,jpg,webp,svg,woff2,json,wasm}'],
+        globPatterns: ['**/*.{js,css,html,png,jpg,webp,svg,woff2,json,wasm}', 'arena/*.glb'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         // Player photos: once seen, they stay available offline.
         runtimeCaching: [

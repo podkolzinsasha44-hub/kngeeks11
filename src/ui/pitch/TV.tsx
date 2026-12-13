@@ -8,13 +8,8 @@ import { useEffects } from '../effects';
 import { Sheet } from '../components/shell';
 import './tv.css';
 
-export function kits(h:string,a:string){
-  const rgb=(s:string)=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));
-  const dist=(x:string,y:string)=>Math.hypot(...rgb(x).map((n,i)=>n-rgb(y)[i]));
-  const home=dist(h,'#258456')<90?'#fefaff':h;
-  const away=dist(home,a)<125 || dist(a,'#258456')<90 ? (dist(home,'#ffffff')>210?'#ffffff':'#182864'):a;
-  return [home,away];
-}
+import {sideColors as kits} from './strips';
+export { kits };
 
 export function drawRadar(el:HTMLCanvasElement,frame:Frame,colors:string[]){
   const ctx=el.getContext('2d');
@@ -61,7 +56,7 @@ export function TV({instant,clip,H,A,rate=1,paused=false,onEnd,replay=false,pitc
   const [error,setError]=useState(false);
   const lite=useEffects(s=>s.lite);
   const state=useRef({instant,clip,rate,paused,onEnd,wide,close});
-  const colors=kits(H.primary,A.primary);
+  const colors=kits(H,A);
   useEffect(()=>{state.current={instant,clip,rate,paused,onEnd,wide,close}});
   useEffect(()=>{
     const el=canvas.current!;
@@ -117,7 +112,7 @@ export function TV({instant,clip,H,A,rate=1,paused=false,onEnd,replay=false,pitc
     };
     import('./stadium').then(({stadium})=>{
       if(disposed)return;
-      scene=stadium(el,kits(H.primary,A.primary),lite,weather,wear,[H,A]);onReady?.();frame=requestAnimationFrame(step);
+      scene=stadium(el,kits(H,A),lite,weather,wear,[H,A]);onReady?.();frame=requestAnimationFrame(step);
     }).catch(()=>{if(!disposed)fail()});
     return ()=>{disposed=true;resize.disconnect();el.removeEventListener('webglcontextlost',fail);cancelAnimationFrame(frame);scene?.dispose()};
   },[H.id,H.primary,H.secondary,A.id,A.primary,A.secondary,lite,weather,wear]);

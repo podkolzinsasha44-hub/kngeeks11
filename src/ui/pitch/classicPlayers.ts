@@ -202,8 +202,8 @@ export function squadRenderer(scene:T.Scene,kits:string[],lite:boolean,overcast:
   const hsl={h:0,s:0,l:0};
   return {draw,
     dispose(){
-      for(const m of batches){m.geometry.dispose();m.dispose()}
-      for(const m of projected)m.dispose();
+      for(const m of batches){m.removeFromParent();m.geometry.dispose();m.dispose()}
+      for(const m of projected){m.removeFromParent();m.dispose()}
       cloth.dispose();soft.dispose();jersey.dispose();texture.dispose();
     }};
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Brief } from '../components/Desk';
 import { useGame, useL } from '../../store/game';
 import { useNav } from '../../store/nav';
@@ -26,18 +27,24 @@ export function ClubScreen() {
   const rec = I.rec + (tr.focus === 'physical' ? 0.4 : 0) + (facility(t, 'train') - 2) * 0.15;
   const grow = I.grow + (facility(t, 'train') - 2) * 0.25;
   const loans = loanedOut(L);
+  const [panel,setPanel]=useState<'train'|'build'|'loan'>(t.build?'build':'train');
   return (
-    <Screen title="Клуб" subtitle={`${t.ru} · бюджет ${money(t.budget)}`}>
-      <Brief kind="club"/>
-      <div className="clubPanels lg:grid lg:grid-cols-2 lg:gap-8 lg:items-start">
+    <Screen title="Клуб" subtitle={`${t.ru} · бюджет ${money(t.budget)}`} headerExtra={
+      <div className="px-3 pb-2"><Segmented value={panel} onChange={setPanel} options={[
+        {v:'train',label:'Тренировки'},{v:'build',label:'Инфраструктура'},{v:'loan',label:'В аренде · '+loans.length}
+      ]}/></div>}>
+      {panel==='train'&&<section className="trainingPlan">
       <div className="min-w-0">
-      <SectionTitle className="!mt-2">Тренировки</SectionTitle>
+      <SectionTitle>Нагрузка</SectionTitle>
       <Segmented<Intensity> value={tr.int} onChange={(v) => set({ int: v })} options={(Object.keys(INTENSITY) as Intensity[]).map((v) => ({ v, label: INTENSITY[v].label }))} />
       <div className="text-[12.5px] text-muted mt-1.5 px-1 leading-snug">{I.sub}.</div>
       <div className="mt-3 mb-2 px-1 text-[12px] uppercase tracking-[0.12em] text-muted">Упор</div>
       <Chips<TrainFocus> value={tr.focus} onChange={(v) => set({ focus: v })} options={(Object.keys(FOCUS) as TrainFocus[]).map((v) => ({ v, label: FOCUS[v].label }))} />
       <div className="text-[12.5px] text-muted mt-1.5 px-1 leading-snug">{FOCUS[tr.focus].sub}.</div>
-      <Card className="mt-3">
+      </div>
+      <div>
+      <SectionTitle>Эффект тренировок</SectionTitle>
+      <Card>
         <Effect label="Восстановление готовности" value={`+${rec.toFixed(1)}% в день`} good={rec > 3.45} bad={rec < 3.35} />
         <Effect label="Рост молодых за сезон" value={grow === 0 ? 'обычный' : `${grow > 0 ? '+' : '−'}${Math.abs(grow).toFixed(2)} к рейтингу`} good={grow > 0} bad={grow < 0} />
         <Effect label="Травмы на тренировках" value={I.risk ? 'случаются' : 'нет'} bad={!!I.risk} good={!I.risk} />
@@ -45,8 +52,9 @@ export function ClubScreen() {
       </Card>
       </div>
 
-      <div className="min-w-0">
-      <SectionTitle className="lg:!mt-2">Инфраструктура</SectionTitle>
+      </section>}
+      {panel==='build'&&<section className="works">
+      <Brief kind="club"/>
       {t.build && (
         <Card className="mb-2.5 border-gold/30">
           <div className="flex items-center gap-3">
@@ -59,7 +67,7 @@ export function ClubScreen() {
           </div>
         </Card>
       )}
-      <div className="flex flex-col gap-2.5">
+      <div className="facilityGrid flex flex-col gap-2.5">
         {(Object.keys(FACILITY) as Facility[]).map((k) => {
           const f = FACILITY[k];
           const lvl = facility(t, k);
@@ -89,7 +97,9 @@ export function ClubScreen() {
       </div>
       <div className="text-[11.5px] text-faint mt-2 px-1 leading-snug">Стройка оплачивается из трансферного бюджета и идёт {BUILD_DAYS} дней; одновременно — один объект. Цена зависит от уровня и от доходов лиги.</div>
 
-      <SectionTitle right={<span className="text-[12px] text-muted">{loans.length}</span>}>В аренде</SectionTitle>
+      </section>}
+      {panel==='loan'&&<section>
+      <SectionTitle>В аренде</SectionTitle>
       {loans.length ? (
         <Card pad={false} className="overflow-hidden">
           {loans.map((p) => {
@@ -110,8 +120,7 @@ export function ClubScreen() {
       ) : (
         <div className="text-[13px] text-muted px-1 leading-snug">Никого. Молодым игрокам без места в составе нужна практика: рост рейтинга зависит от сыгранных минут. Отдать в аренду можно из профиля игрока в трансферное окно — вернётся {dateRu(addDays(`${L.season + 1}-06-20`, 0))}.</div>
       )}
-      </div>
-      </div>
+      </section>}
     </Screen>
   );
 }
