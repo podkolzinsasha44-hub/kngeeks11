@@ -41,6 +41,11 @@ try {
   if(!process.env.MENU_ONLY){
     await page.goto(root+'?arena=1&team='+(process.env.TEAM||'SPA'));
     await page.locator('.pitchSlot').first().waitFor();
+    const selectors = page.locator('.arena27 aside');
+    const excess = await selectors.evaluate(s=>[s.scrollHeight-s.clientHeight,s.scrollWidth-s.clientWidth]);
+    console.log('Team selectors overflow',excess);
+    assert.deepEqual(excess,[0,0]);
+    await page.getByLabel('Соперник',{exact:true}).waitFor({state:'visible'});
     await shot('squad');
     await page.getByRole('button',{name:'Матч 3D ›',exact:true}).tap();
     const c=page.locator('.gameplay canvas').first();
